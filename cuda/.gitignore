@@ -1,0 +1,9 @@
+# Build outputs of the CUDA set-up (cuda/build.ps1 and cuda/CMakeLists.txt).
+# Targets an RTX 5060 Ti (sm_120); written on a machine without an NVIDIA GPU,
+# so nothing here has been built yet.
+build/
+*.exe
+*.obj
+*.exp
+*.lib
+*.pdb
