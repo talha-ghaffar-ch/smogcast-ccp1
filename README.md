@@ -28,10 +28,11 @@ configuration we can defend (Phase 3).
 | Phase | What it delivers | State |
 |---|---|---|
 | 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline with its measurement method, profile and performance model (A1.1 to A1.4) | Complete. The baseline passes the instructor's reference test |
-| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds | Next |
+| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds | Next. The GPU set-up for our RTX 5060 Ti 16 GB is ready in `cuda/` (see below) |
 | 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, final report | Later |
 
-**Phase 1 report:** [`docs/SmogCast_Phase1_Report.docx`](docs/SmogCast_Phase1_Report.docx).
+**Phase 1 report:** [`docs/SmogCast_Phase1_Report.pdf`](docs/SmogCast_Phase1_Report.pdf) (to read on GitHub) and
+[`docs/SmogCast_Phase1_Report.docx`](docs/SmogCast_Phase1_Report.docx) (the Word original).
 **Contribution log:** [`docs/SmogCast_Contribution_Log.docx`](docs/SmogCast_Contribution_Log.docx).
 
 ## Phase 1 results at a glance
@@ -89,6 +90,10 @@ kit/                         instructor's Phase 1 kit v1.1, unchanged:
 src/smog_serial.c            serial baseline: time loop, stencil with double
                              buffering, 48-hour peak, exceedance map, timers
 tools/bwbench.c              single-core memory-bandwidth probe used by the model
+cuda/check_env.ps1           checks a Windows PC for Phase 2 GPU work
+cuda/build.ps1               builds (and runs) the GPU smoke test with nvcc
+cuda/CMakeLists.txt          the same build with CMake
+cuda/smoke_test.cu           GPU smoke test: device, bandwidth, launch cost, PCIe
 scripts/verify.py            reference test (the Phase 1 gate) for every build
 scripts/bench.py             timing runs: warm-up, then repetitions (min/median/max)
 scripts/model.py             work and memory model, prediction error, Amdahl bounds
@@ -96,7 +101,8 @@ scripts/tier_agreement.py    do two grid resolutions give the same district deci
 scripts/platform_info.py     records the machine and the compiler
 scripts/run_phase1.py        runs every Phase 1 step in order
 results/                     every number in the report (guide below)
-docs/                        Phase 1 report and contribution log
+docs/                        Phase 1 report (Word and PDF) and contribution log
+docs/figures/                the report's figures and the scripts that draw them
 Makefile                     builds every binary
 ```
 
@@ -108,11 +114,15 @@ Makefile                     builds every binary
 | GNU Make | 4.4.1 (`mingw32-make` on Windows) | `make all pg` |
 | Python 3 | 3.12.10, standard library only | `compare.py` and every script |
 | gprof | from binutils, installed with GCC | the `profile` step only |
+| matplotlib, numpy | 3.11.2, 2.5.5 | redrawing the report's figures only |
 
 On Windows we installed MSYS2 and then ran
 `pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make`, with
-`C:\msys64\ucrt64\bin` on the PATH. On Linux any recent GCC works, and the
-commands below use `make`, `./smog_serial` and `python3` instead.
+`C:\msys64\ucrt64\bin` on the PATH. If typing `python` on Windows opens the
+Microsoft Store, turn off the `python.exe` and `python3.exe` entries under
+Settings > Apps > Advanced app settings > App execution aliases. On Linux any
+recent GCC works, and the commands below use `make`, `./smog_serial` and
+`python3` instead.
 
 ## Build
 
@@ -193,6 +203,54 @@ so commit them with a message that names the machine.
 | `model.txt`, `model.json` | the performance model, its errors, the Amdahl bounds and the serial time of every tier and ensemble size |
 | `tier_agreement_*.txt` | how often two tiers lead to the same district decisions |
 | `hotspots_S.txt`, `probmap_S.csv` | the R5 extras for tier S: top-20 hotspots per member and hour, and the 1 km exceedance-probability map |
+| `gpu/smoke_<computer>.txt` | GPU smoke-test results, written on the home PC by `cuda\build.ps1 -Run` |
+
+The report's figures are drawn from these files by
+`python docs/figures/make_figures.py` and `python docs/figures/make_gpu_figure.py`.
+
+## Phase 2 GPU set-up on the home PC (RTX 5060 Ti 16 GB)
+
+Phase 2's CUDA version will run on an NVIDIA GeForce RTX 5060 Ti 16 GB
+(Blackwell, compute capability 12.0, so the compiler target is `sm_120`). The
+files in `cuda/` prepare that PC. They do not contain SmogCast code yet. They
+check the toolchain and measure the GPU numbers that the Phase 1 model could
+only assume (memory bandwidth, launch cost, PCIe copy speed). We wrote them on
+the laptop, which has no NVIDIA GPU, so their first build happens on the home
+PC.
+
+Install in this order:
+
+1. The latest NVIDIA driver from nvidia.com/drivers. Since CUDA 13.1 the
+   driver is no longer bundled with the toolkit.
+2. Visual Studio 2022 (17.x) or 2026 (18.x) Build Tools with the
+   "Desktop development with C++" workload, for the MSVC host compiler.
+3. CUDA Toolkit 13.5. Any version from 12.8 on supports `sm_120`.
+4. CMake, only if you want the CMake build. The `build.ps1` route does not
+   need it.
+
+Then, from the repository root:
+
+```
+powershell -ExecutionPolicy Bypass -File cuda\check_env.ps1
+powershell -ExecutionPolicy Bypass -File cuda\build.ps1 -Run
+```
+
+`check_env.ps1` checks the GPU, the driver, the compute capability, the PCIe
+link, nvcc, MSVC, CMake, Python and Git. It prints PASS, WARN or FAIL for each,
+with the fix for anything missing. `build.ps1` builds
+`cuda\build\gpu_smoke.exe` with `nvcc -O3 -arch=sm_120`; with `-Run` it also
+runs the test and writes `results\gpu\smoke_<computer>.txt`. Exit code 0
+means every check passed. The CMake alternative is:
+
+```
+cmake -S cuda -B cuda\build
+cmake --build cuda\build --config Release
+mkdir results\gpu
+cuda\build\Release\gpu_smoke.exe results\gpu\smoke_$env:COMPUTERNAME.txt
+```
+
+Appendix D of the report has the full steps. Section 2.4.3 has the CUDA design
+and the predictions these measurements will test.
 
 ## How we work together
 
