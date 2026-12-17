@@ -1,0 +1,10 @@
+# Keep the instructor's kit byte-for-byte identical on every checkout.
+kit/** -text
+# Our own sources: normalise line endings in the repository.
+*.c   text eol=lf
+*.h   text eol=lf
+*.py  text eol=lf
+*.md  text eol=lf
+*.sh  text eol=lf
+Makefile text eol=lf
+*.docx binary

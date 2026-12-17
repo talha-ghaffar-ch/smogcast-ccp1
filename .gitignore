@@ -1,0 +1,24 @@
+# build outputs
+*.exe
+*.o
+smog_serial
+smog_serial_O0
+smog_serial_O2
+smog_serial_fma
+smog_serial_pg
+bwbench
+gmon.out
+# large or temporary run outputs (the small result files we report are kept)
+results/bench_out.txt
+results/verify/*.txt
+!results/verify/summary.txt
+results/selfcheck/*.txt
+results/profile/pg_*.txt
+results/profile/gmon.out
+mine_*.txt
+# editors and OS
+.vscode/
+*.swp
+~$*
+Thumbs.db
+__pycache__/
