@@ -1,0 +1,6 @@
+$ smog_serial_O0.exe 480 4 smog_serial_O0_M.txt 
+TIMING n=480 M=4 hours=48 steps_per_hour=109 inplace=0 hotspots=0 total=91.772835 init=0.004484 host=12.218940 stencil=77.373164 reduce=2.157809 output=0.018407 updates=4.821811e+09 ns_per_update=16.0465 mem_MB=8.36 timer_res=1.000e-07 timer_tick=9.999e-08 prob_sum=468429 cc="16.2.0" flags="-O0"
+$ python kit/compare.py kit/reference/ref_M_n480_M4.txt smog_serial_O0_M.txt
+rows: reference 192, yours 192; rtol 1e-09
+prob_sum: yours 468429, reference 468429
+RESULT: PASS

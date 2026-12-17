@@ -1,0 +1,5 @@
+L: 1 member, 48 h; -O3 -march=native -ffp-contract=fast (FMA) vs -O2 (no FMA)
+rows: reference 48, yours 48; rtol 1e-09
+worst relative error 1.63e-13 at member 0, hour 47, mean[d6]: yours 61.2894111534, reference 61.28941115341
+prob_sum: yours 639404, reference 639404
+RESULT: PASS

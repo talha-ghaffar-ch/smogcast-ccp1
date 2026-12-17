@@ -1,0 +1,7 @@
+$ smog_serial.exe 120 32 smog_serial_S.txt 
+TIMING n=120 M=32 hours=48 steps_per_hour=25 inplace=0 hotspots=0 total=6.483761 init=0.000756 host=5.137485 stencil=0.686632 reduce=0.602935 output=0.055816 updates=5.529600e+08 ns_per_update=1.2417 mem_MB=0.54 timer_res=1.000e-07 timer_tick=9.999e-08 prob_sum=212270 cc="16.2.0" flags="-O3 -march=native"
+$ python kit/compare.py kit/reference/ref_S_n120_M32.txt smog_serial_S.txt
+rows: reference 1536, yours 1536; rtol 1e-09
+worst relative error 6.69e-13 at member 8, hour 27, mean[d8]: yours 149.391093367, reference 149.3910933671
+prob_sum: yours 212270, reference 212270
+RESULT: PASS

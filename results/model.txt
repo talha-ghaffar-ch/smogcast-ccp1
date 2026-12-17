@@ -1,0 +1,61 @@
+MODEL CALIBRATED ON TIER S (n=120, 32 members)
+  t_compute  1.219 ns per cell update (in cache)
+  t_host     228.94 ns per cell per hour (emission + ghosts)
+  t_reduce   26.85 ns per cell per hour (statistics + peak)
+  t_line     34.28 us per output line
+  eta        0.750 share of probe bandwidth reached by the stencil (model B, from tier L)
+
+MODEL A: PREDICTION vs MEASUREMENT (minimum of the repetitions)  [calibrated on S only]
+  run                 t_mem ns t_sten pred t_sten meas     err   T pred s   T meas s     err
+  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39   -0.0%
+  M_n480_M4              0.677       1.219       1.495  -18.5%      17.20      18.63   -7.7%
+  L_n1200_M1             1.333       1.333       1.777  -25.0%      47.16      56.96  -17.2%
+  XL_n2400_M1_4h         1.428       1.428       1.862  -23.3%      32.23      40.35  -20.1%
+  XL_n2400_M1_48h        1.428       1.428       1.976  -27.7%     386.67     509.13  -24.1%
+
+MODEL B: PREDICTION vs MEASUREMENT (minimum of the repetitions)  [calibrated on S and L]
+  run                 t_mem ns t_sten pred t_sten meas     err   T pred s   T meas s     err
+  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39   -0.0%
+  M_n480_M4              0.677       1.219       1.495  -18.5%      17.20      18.63   -7.7%
+  L_n1200_M1             1.333       1.777       1.777    0.0%      56.98      56.96    0.0%
+  XL_n2400_M1_4h         1.428       1.904       1.862    2.3%      41.00      40.35    1.6%
+  XL_n2400_M1_48h        1.428       1.904       1.976   -3.6%     491.92     509.13   -3.4%
+
+SHARE OF THE TIMED REGION (minimum run)
+  S_n120_M32         init   0.0%  host  79.3%  stencil  10.6%  reduce   9.3%  output   0.8%
+  M_n480_M4          init   0.0%  host  54.8%  stencil  38.7%  reduce   6.4%  output   0.1%
+  L_n1200_M1         init   0.0%  host  27.7%  stencil  69.0%  reduce   3.3%  output   0.1%
+  XL_n2400_M1_4h     init   0.1%  host  13.0%  stencil  85.0%  reduce   1.6%  output   0.3%
+  XL_n2400_M1_48h    init   0.0%  host  12.6%  stencil  85.9%  reduce   1.5%  output   0.0%
+
+AMDAHL BOUNDS  S(p) <= 1 / (f + (1 - f) / p)
+  A: only the stencil is parallel      (f = everything else)
+  B: stencil, host work and reductions parallel (f = output + init)
+  run                case        f     p=2     p=4     p=6    p=12    p=32   p=inf
+  S_n120_M32         A      0.8945    1.06    1.09    1.10    1.11    1.11     1.1
+  S_n120_M32         B      0.0084    1.98    3.90    5.76   10.99   25.41   119.6
+  M_n480_M4          A      0.6132    1.24    1.41    1.48    1.55    1.60     1.6
+  M_n480_M4          B      0.0008    2.00    3.99    5.97   11.89   31.18  1176.7
+  L_n1200_M1         A      0.3101    1.53    2.07    2.35    2.72    3.02     3.2
+  L_n1200_M1         B      0.0007    2.00    3.99    5.98   11.91   31.30  1388.0
+  XL_n2400_M1_4h     A      0.1497    1.74    2.76    3.43    4.53    5.67     6.7
+  XL_n2400_M1_4h     B      0.0039    1.99    3.95    5.88   11.50   28.53   254.8
+  XL_n2400_M1_48h    A      0.1414    1.75    2.81    3.51    4.70    5.94     7.1
+  XL_n2400_M1_48h    B      0.0006    2.00    3.99    5.98   11.93   31.46  1802.3
+
+SERIAL TIME OF THE FULL 48-HOUR PRODUCT (model, this laptop) AND SPEEDUP NEEDED FOR R1
+  tier members   serial s  serial h  speedup for 60 min
+  S          1        0.2      0.00                0.00
+  S         16        3.2      0.00                0.00
+  S         32        6.4      0.00                0.00
+  M          1        4.6      0.00                0.00
+  M         16       74.1      0.02                0.02
+  M         32      148.2      0.04                0.04
+  L          1       57.0      0.02                0.02
+  L         16      911.7      0.25                0.25
+  L         32     1823.4      0.51                0.51
+  XL         1      507.8      0.14                0.14
+  XL        16     8125.6      2.26                2.26
+  XL        32    16251.1      4.51                4.51
+
+MEMORY PROBE (triad, one core): S 0.4 MB -> 0.559 ns/elem (57.2 GB/s counting 32 B), M 5.6 MB -> 0.677 ns/elem (47.3 GB/s counting 32 B), L 34.7 MB -> 1.333 ns/elem (24.0 GB/s counting 32 B), XL 138.5 MB -> 1.428 ns/elem (22.4 GB/s counting 32 B), big 1536.8 MB -> 1.517 ns/elem (21.1 GB/s counting 32 B)

@@ -1,0 +1,4 @@
+XL: 1 member, 4 h; -O3 -march=native -ffp-contract=fast (FMA) vs -O2 (no FMA)
+rows: reference 4, yours 4; rtol 1e-09
+prob_sum: yours 23021, reference 23021
+RESULT: PASS

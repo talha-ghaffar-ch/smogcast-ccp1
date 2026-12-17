@@ -1,0 +1,17 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls  Ts/call  Ts/call  name    
+ 84.91      8.27     8.27                             step
+  5.34      8.79     0.52                             emission
+  2.26      9.01     0.22                             __fentry__
+  2.26      9.23     0.22                             accum_stats.constprop.0
+  1.64      9.39     0.16                             _mcount_private
+  1.23      9.51     0.12                             population
+  0.82      9.59     0.08                             district
+  0.82      9.67     0.08                             main
+  0.41      9.71     0.04                             exp
+  0.21      9.73     0.02                             fill_source.constprop.0
+  0.10      9.74     0.01                             sin
+  0.00      9.74     0.00 133195278     0.00     0.00  __gcc_deregister_frame

@@ -1,0 +1,10 @@
+smog_serial_S                PASS   worst relative error 6.69e-13 at member 8, hour 27, mean[d8]: yours 149.391093367, reference 149.3910933671
+smog_serial_M                PASS   
+smog_serial_fma_S            PASS   worst relative error 9.51e-13 at member 19, hour 36, max[d0]: yours 105.1885251647, reference 105.1885251648
+smog_serial_fma_M            PASS   worst relative error 4.62e-13 at member 0, hour 20, mean[d2]: yours 216.2295084555, reference 216.2295084554
+smog_serial_O2_S             PASS   worst relative error 6.69e-13 at member 8, hour 27, mean[d8]: yours 149.391093367, reference 149.3910933671
+smog_serial_O2_M             PASS   
+smog_serial_O0_S             PASS   worst relative error 6.69e-13 at member 8, hour 27, mean[d8]: yours 149.391093367, reference 149.3910933671
+smog_serial_O0_M             PASS   
+smog_serial_S_inplace        FAIL   (expected FAIL)  worst relative error 2.65e+00 at member 19, hour 32, mean[d8]: yours 171.51534942, reference 47.00052150171
+ALL EXPECTED RESULTS HOLD

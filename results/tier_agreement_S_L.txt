@@ -1,0 +1,7 @@
+S vs L: 48 common (member, hour) rows, 432 district-hours
+  mean>150  agree  99.54%   (true in coarse 51, in fine 53)
+  mean>250  agree 100.00%   (true in coarse 13, in fine 13)
+  max>150   agree  96.53%   (true in coarse 244, in fine 259)
+  max>250   agree  91.67%   (true in coarse 137, in fine 173)
+  district mean: median relative difference 0.99%, largest 9.86%
+  district max:  median relative difference 12.10%, largest 57.11%
