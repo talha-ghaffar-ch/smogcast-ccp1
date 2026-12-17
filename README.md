@@ -249,8 +249,9 @@ mkdir results\gpu
 cuda\build\Release\gpu_smoke.exe results\gpu\smoke_$env:COMPUTERNAME.txt
 ```
 
-Appendix D of the report has the full steps. Section 2.4.3 has the CUDA design
-and the predictions these measurements will test.
+The install order is also written at the top of `cuda/check_env.ps1`. Section 2.4.3
+of the report has the CUDA design, and Section 4.7 the predictions these
+measurements will test.
 
 ## How we work together
 
