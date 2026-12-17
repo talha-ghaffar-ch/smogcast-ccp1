@@ -12,7 +12,10 @@ Steps, in order (default: all of them):
   selfcheck  L and XL: optimised vs portable build -> results/selfcheck/
   xl48       one full 48-hour XL member            -> results/timings_*.csv
   model      work/memory model, Amdahl bounds      -> results/model.txt
-Total time on our laptop: about 35 minutes, a third of it the 48-hour XL run.
+  agreement  do coarser tiers give the same district decisions (assumption A1)?
+                                                   -> results/tier_agreement_*.txt
+Total time on our laptop: about 32 minutes, a quarter of it the 48-hour XL run.
+The agreement step needs the outputs of the verify and selfcheck steps.
 """
 import os
 import shutil
@@ -92,7 +95,7 @@ def step_bench():
 
 
 def step_xl48():
-    """One full 48-hour XL member (about 10 minutes), a single run with no
+    """One full 48-hour XL member (about 8.5 minutes), a single run with no
     warm-up: it checks that the 5-repetition 4-hour XL timing extrapolates."""
     env = dict(os.environ, BENCH_WARMUP="0")
     run([PY, os.path.join(ROOT, "scripts", "bench.py"), "XL_n2400_M1_48h", "1",
@@ -113,11 +116,36 @@ def step_profile():
         os.remove(os.path.join(out, f"pg_{tier}.txt"))
 
 
+def step_agreement():
+    """Compare the district decisions of S against M (members 0-3), M against
+    L and S against L (member 0), using outputs the verify and selfcheck steps
+    leave in results/."""
+    S = os.path.join(RES, "verify", "smog_serial_S.txt")
+    M = os.path.join(RES, "verify", "smog_serial_M.txt")
+    L = os.path.join(RES, "selfcheck", "smog_serial_O2_L.txt")
+    for f in (S, M, L):
+        if not os.path.exists(f):
+            sys.exit(f"{short(f)} is missing: run the verify and selfcheck steps first")
+    for a, b2, ta, tb in ((S, M, "S", "M"), (M, L, "M", "L"), (S, L, "S", "L")):
+        with open(os.path.join(RES, f"tier_agreement_{ta}_{tb}.txt"), "w") as f:
+            run([PY, os.path.join(ROOT, "scripts", "tier_agreement.py"), a, b2, f"{ta} vs {tb}"], stdout=f)
+        print(open(os.path.join(RES, f"tier_agreement_{ta}_{tb}.txt")).read())
+
+
 STEPS = {"platform": step_platform, "verify": step_verify, "bandwidth": step_bandwidth,
          "bench": step_bench, "profile": step_profile, "selfcheck": step_selfcheck,
-         "xl48": step_xl48, "model": lambda: run([PY, os.path.join(ROOT, "scripts", "model.py")])}
+         "xl48": step_xl48, "model": lambda: run([PY, os.path.join(ROOT, "scripts", "model.py")]),
+         "agreement": step_agreement}
 
 if __name__ == "__main__":
-    for s in (sys.argv[1:] or list(STEPS)):
+    asked = sys.argv[1:]
+    if any(a in ("-h", "--help") for a in asked):
+        print(__doc__)
+        sys.exit(0)
+    unknown = [a for a in asked if a not in STEPS]
+    if unknown:
+        print(f"unknown step: {' '.join(unknown)}\n{__doc__}")
+        sys.exit(2)
+    for s in (asked or list(STEPS)):
         print(f"===== {s} =====", flush=True)
         STEPS[s]()

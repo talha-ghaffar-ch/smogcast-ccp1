@@ -151,9 +151,11 @@ int main(int argc, char **argv) {
     int    *exc  = calloc(N, sizeof *exc);    /* members whose peak > TAU2      */
     FILE *f = fopen(out, "w");
     FILE *fh = hotfile ? fopen(hotfile, "w") : NULL;
-    if (!C || !Cn || !S || !peak || !exc || !f || (hotfile && !fh)) {
-        fprintf(stderr, "out of memory or cannot write output\n"); return 1;
+    if (!C || !Cn || !S || !peak || !exc) {
+        fprintf(stderr, "out of memory (%.1f MB needed)\n", mbytes); return 1;
     }
+    if (!f)                { fprintf(stderr, "cannot write %s\n", out);     return 1; }
+    if (hotfile && !fh)    { fprintf(stderr, "cannot write %s\n", hotfile); return 1; }
     if (fh) fprintf(fh, "# m h rank i j x_km y_km C_ug_m3\n");
 
     const double kd = KDIFF / (g.dx * g.dx);
@@ -236,7 +238,8 @@ int main(int argc, char **argv) {
             }
         for (int J = 0; J < K; J++)                      /* first line = south */
             for (int I = 0; I < K; I++)
-                fprintf(fp, "%.6f%c", hit[J * K + I] / cnt[J * K + I], I < K - 1 ? ',' : '\n');
+                fprintf(fp, "%.6f%c", cnt[J * K + I] > 0 ? hit[J * K + I] / cnt[J * K + I] : 0.0,
+                        I < K - 1 ? ',' : '\n');           /* n < 120 leaves squares empty */
         fclose(fp); free(cnt); free(hit);
     }
 

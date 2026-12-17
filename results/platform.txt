@@ -9,6 +9,6 @@ cores       6 physical, 12 logical
 max clock   2592 MHz (base, as Windows reports it)
 caches      L2 1536 KB total, L3 9216 KB shared
 memory      23.3 GB; modules: 16 GB @ 2667 MT/s, 8 GB @ 3200 MT/s
-model       HP HP ProBook 650 G4
+model       HP ProBook 650 G4
 power plan  Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
 on AC       yes

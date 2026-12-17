@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FREE_GB = "free -g | awk '/Mem/{print $2}'"        # Linux: total memory in GB
 
 
 def sh(cmd):
@@ -37,14 +38,14 @@ def main():
                 f"L3 {ps('(Get-CimInstance Win32_Processor).L3CacheSize')} KB shared",
                 f"memory      {ps('[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)')} GB; "
                 f"modules: {ps('(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [string]([math]::Round($_.Capacity/1GB)) + \" GB @ \" + $_.Speed + \" MT/s\" }) -join \", \"')}",
-                f"model       {ps('(Get-CimInstance Win32_ComputerSystem).Manufacturer + \" \" + (Get-CimInstance Win32_ComputerSystem).Model')}",
+                f"model       {ps('$c = Get-CimInstance Win32_ComputerSystem; if ($c.Model.StartsWith($c.Manufacturer)) { $c.Model } else { $c.Manufacturer + \" \" + $c.Model }')}",
                 f"power plan  {ps('powercfg /getactivescheme')}",
                 f"on AC       {ps('if ((Get-CimInstance Win32_Battery).BatteryStatus -eq 2) { \"yes\" } else { \"no / unknown\" }')}"]
     else:
         out += [f"cpu         {sh('grep -m1 \"model name\" /proc/cpuinfo | cut -d: -f2')}",
                 f"cores       {sh('nproc')} logical",
                 f"lscpu       {sh('lscpu | grep -E \"^(Socket|Core|Thread|L2|L3)\" | tr -s \" \" | paste -sd \";\"')}",
-                f"memory      {sh('free -g | awk \"/Mem/{print $2}\"')} GB"]
+                f"memory      {sh(FREE_GB)} GB"]
     text = "\n".join(out) + "\n"
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     with open(os.path.join(ROOT, "results", "platform.txt"), "w") as f:

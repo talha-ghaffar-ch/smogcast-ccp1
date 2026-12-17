@@ -7,7 +7,7 @@ MODEL CALIBRATED ON TIER S (n=120, 32 members)
 
 MODEL A: PREDICTION vs MEASUREMENT (minimum of the repetitions)  [calibrated on S only]
   run                 t_mem ns t_sten pred t_sten meas     err   T pred s   T meas s     err
-  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39   -0.0%
+  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39    0.0%
   M_n480_M4              0.677       1.219       1.495  -18.5%      17.20      18.63   -7.7%
   L_n1200_M1             1.333       1.333       1.777  -25.0%      47.16      56.96  -17.2%
   XL_n2400_M1_4h         1.428       1.428       1.862  -23.3%      32.23      40.35  -20.1%
@@ -15,7 +15,7 @@ MODEL A: PREDICTION vs MEASUREMENT (minimum of the repetitions)  [calibrated on 
 
 MODEL B: PREDICTION vs MEASUREMENT (minimum of the repetitions)  [calibrated on S and L]
   run                 t_mem ns t_sten pred t_sten meas     err   T pred s   T meas s     err
-  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39   -0.0%
+  S_n120_M32             0.559       1.219       1.218    0.0%       6.38       6.39    0.0%
   M_n480_M4              0.677       1.219       1.495  -18.5%      17.20      18.63   -7.7%
   L_n1200_M1             1.333       1.777       1.777    0.0%      56.98      56.96    0.0%
   XL_n2400_M1_4h         1.428       1.904       1.862    2.3%      41.00      40.35    1.6%
@@ -44,18 +44,18 @@ AMDAHL BOUNDS  S(p) <= 1 / (f + (1 - f) / p)
   XL_n2400_M1_48h    B      0.0006    2.00    3.99    5.98   11.93   31.46  1802.3
 
 SERIAL TIME OF THE FULL 48-HOUR PRODUCT (model, this laptop) AND SPEEDUP NEEDED FOR R1
-  tier members   serial s  serial h  speedup for 60 min
-  S          1        0.2      0.00                0.00
-  S         16        3.2      0.00                0.00
-  S         32        6.4      0.00                0.00
-  M          1        4.6      0.00                0.00
-  M         16       74.1      0.02                0.02
-  M         32      148.2      0.04                0.04
-  L          1       57.0      0.02                0.02
-  L         16      911.7      0.25                0.25
-  L         32     1823.4      0.51                0.51
-  XL         1      507.8      0.14                0.14
-  XL        16     8125.6      2.26                2.26
-  XL        32    16251.1      4.51                4.51
+  tier members   serial s  serial h  against the 60-minute window
+  S          1        0.2      0.00  fits serially (0.0% of the window)
+  S         16        3.2      0.00  fits serially (0.1% of the window)
+  S         32        6.4      0.00  fits serially (0.2% of the window)
+  M          1        4.6      0.00  fits serially (0.1% of the window)
+  M         16       74.1      0.02  fits serially (2.1% of the window)
+  M         32      148.2      0.04  fits serially (4.1% of the window)
+  L          1       57.0      0.02  fits serially (1.6% of the window)
+  L         16      911.7      0.25  fits serially (25.3% of the window)
+  L         32     1823.4      0.51  fits serially (50.7% of the window)
+  XL         1      507.8      0.14  fits serially (14.1% of the window)
+  XL        16     8125.6      2.26  needs a speedup of 2.26x
+  XL        32    16251.1      4.51  needs a speedup of 4.51x
 
 MEMORY PROBE (triad, one core): S 0.4 MB -> 0.559 ns/elem (57.2 GB/s counting 32 B), M 5.6 MB -> 0.677 ns/elem (47.3 GB/s counting 32 B), L 34.7 MB -> 1.333 ns/elem (24.0 GB/s counting 32 B), XL 138.5 MB -> 1.428 ns/elem (22.4 GB/s counting 32 B), big 1536.8 MB -> 1.517 ns/elem (21.1 GB/s counting 32 B)

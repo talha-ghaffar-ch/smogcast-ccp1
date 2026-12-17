@@ -12,6 +12,8 @@
 #   smog_serial_pg   gprof profiling build    (-O2 -pg, no inlining of our functions)
 #   bwbench          memory-bandwidth probe used by the performance model
 
+# make's built-in default for CC is "cc", which MinGW does not provide, so a
+# CC that was not set by the user falls back to gcc.
 CC     ?= gcc
 ifeq ($(CC),cc)
 CC     = gcc
@@ -22,7 +24,8 @@ LIBS   = -lm
 
 ifeq ($(OS),Windows_NT)
 EXE = .exe
-RM  = del /Q
+# works whether make runs recipes through cmd.exe or through an sh.exe on PATH
+RM  = python -c "import os, sys; [os.remove(f) for f in sys.argv[1:] if os.path.exists(f)]"
 # gprof's sampler cannot map addresses in a relocatable (ASLR) Windows binary
 PGLINK = -no-pie -Wl,--disable-dynamicbase
 else
@@ -54,9 +57,9 @@ smog_serial_pg$(EXE): $(DEPS)
 	$(CC) $(STD) -O2 -pg -fno-inline $(PGLINK) "-DSMOG_CFLAGS=\"-O2 -pg\"" -o $@ $(SRC) $(LIBS)
 
 bwbench$(EXE): tools/bwbench.c
-	$(CC) -std=c11 -Wall $(OPT) -o $@ tools/bwbench.c $(LIBS)
+	$(CC) -std=c11 -Wall -Wextra $(OPT) -o $@ tools/bwbench.c $(LIBS)
 
 clean:
-	-$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out
+	$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out
 
 .PHONY: all pg clean

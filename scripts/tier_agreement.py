@@ -26,6 +26,9 @@ def load(path):
 
 
 def main():
+    if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(2)
     a, b = load(sys.argv[1]), load(sys.argv[2])
     label = sys.argv[3] if len(sys.argv) > 3 else f"{sys.argv[1]} vs {sys.argv[2]}"
     keys = sorted(set(a) & set(b))

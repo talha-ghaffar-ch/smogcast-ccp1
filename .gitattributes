@@ -1,10 +1,17 @@
-# Keep the instructor's kit byte-for-byte identical on every checkout.
-kit/** -text
 # Our own sources: normalise line endings in the repository.
 *.c   text eol=lf
 *.h   text eol=lf
+*.cu  text eol=lf
 *.py  text eol=lf
 *.md  text eol=lf
 *.sh  text eol=lf
+*.ps1 text eol=crlf
 Makefile text eol=lf
 *.docx binary
+*.pdf  binary
+*.png  binary
+# Measured results are kept exactly as the scripts wrote them.
+results/** -text
+# Keep the instructor's kit byte-for-byte identical on every checkout. This
+# comes last so that it wins over the rules above.
+kit/** -text

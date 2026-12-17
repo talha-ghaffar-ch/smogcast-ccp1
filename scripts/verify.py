@@ -8,6 +8,8 @@ For every build it runs tier S (n = 120, 32 members) and tier M (n = 480,
 and saves compare.py's report in results/verify/. It then runs the in-place
 (single-buffer) variant on tier S, which must FAIL: that is the evidence that
 the stencil needs two grids. Exit status 0 only if every expected result holds.
+It takes about 3.5 minutes on our laptop. The logs it rewrites include each
+run's TIMING line, so they change on every run even when the results do not.
 """
 import os
 import subprocess
@@ -34,14 +36,23 @@ def check(binary, tier, n, m, ref, extra=(), tag=""):
         f.write(f"$ python kit/compare.py kit/reference/{ref} {os.path.basename(mine)}\n")
         f.write(cmp.stdout)
     result = "PASS" if cmp.returncode == 0 else "FAIL"
-    worst = next((l for l in cmp.stdout.splitlines() if l.startswith("worst")), "")
+    # compare.py prints no "worst" line when every value equals the reference
+    worst = next((l for l in cmp.stdout.splitlines() if l.startswith("worst")),
+                 "identical to the reference in every printed digit")
     return name, result, worst
 
 
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     bins = sys.argv[1:] or [os.path.join(ROOT, b + EXE)
                             for b in ("smog_serial", "smog_serial_fma", "smog_serial_O2", "smog_serial_O0")]
+    missing = [b for b in bins if not os.path.exists(b)]
+    if missing:
+        sys.exit("not built yet: " + ", ".join(os.path.basename(b) for b in missing)
+                 + "\nbuild first: mingw32-make all (Windows) or make all (Linux)")
     ok = True
     lines = []
     for b in bins:

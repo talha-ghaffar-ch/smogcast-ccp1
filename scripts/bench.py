@@ -13,8 +13,10 @@ Method (the same for every timing we report):
     closed output file), split into init, host, stencil, reduce and output;
   * we report the minimum and, beside it, the median and the maximum.
 
-Every run is appended to results/timings_raw.csv and the summary row for
-LABEL is rewritten in results/timings_summary.csv.
+The runs of LABEL replace any earlier runs with the same label in
+results/timings_raw.csv, and its summary row is rewritten in
+results/timings_summary.csv. File arguments inside the repository are
+recorded relative to it.
 """
 import csv
 import datetime
@@ -44,7 +46,13 @@ def main():
         sys.exit(2)
     label, reps, binary, n, m = sys.argv[1:6]
     extra = sys.argv[6:]
+    if not reps.isdigit() or int(reps) < 1:
+        sys.exit(f"REPS must be a positive whole number, not '{reps}'")
     reps = int(reps)
+    if not os.path.exists(binary) and not os.path.exists(binary + ".exe"):
+        sys.exit(f"{binary} not found: build first (mingw32-make all on Windows, make all on Linux)")
+    shown = " ".join(os.path.relpath(a, ROOT).replace(os.sep, "/")
+                     if os.path.isabs(a) and a.startswith(ROOT) else a for a in extra)
     os.makedirs(RES, exist_ok=True)
     scratch = os.path.join(RES, "bench_out.txt")
     cmd = [binary, n, m, scratch] + extra
@@ -61,15 +69,19 @@ def main():
               f"reduce {float(t['reduce']):.3f}, output {float(t['output']):.3f})", flush=True)
 
     raw = os.path.join(RES, "timings_raw.csv")
-    new = not os.path.exists(raw)
+    header = ["label", "rep", "when", "n", "M", "hours", "args"] + FIELDS \
+        + ["timer_res", "timer_tick", "prob_sum", "flags", "cc"]
+    old = []
+    if os.path.exists(raw):
+        with open(raw, newline="") as f:
+            old = [r for r in csv.reader(f)][1:]
     stamp = datetime.datetime.now().isoformat(timespec="seconds")
-    with open(raw, "a", newline="") as f:
+    with open(raw, "w", newline="") as f:
         w = csv.writer(f)
-        if new:
-            w.writerow(["label", "rep", "when", "n", "M", "hours", "args"] + FIELDS
-                       + ["timer_res", "timer_tick", "prob_sum", "flags", "cc"])
+        w.writerow(header)
+        w.writerows(r for r in old if r and r[0] != label)    # a re-run replaces its label
         for r, t in enumerate(runs, 1):
-            w.writerow([label, r, stamp, t["n"], t["M"], t["hours"], " ".join(extra)]
+            w.writerow([label, r, stamp, t["n"], t["M"], t["hours"], shown]
                        + [t[k] for k in FIELDS]
                        + [t["timer_res"], t["timer_tick"], t["prob_sum"], t["flags"], t["cc"]])
 
@@ -79,7 +91,7 @@ def main():
         with open(summ, newline="") as f:
             rows = [r for r in csv.DictReader(f) if r["label"] != label]
     row = {"label": label, "n": runs[0]["n"], "M": runs[0]["M"], "hours": runs[0]["hours"],
-           "args": " ".join(extra), "reps": reps, "flags": runs[0]["flags"]}
+           "args": shown, "reps": reps, "flags": runs[0]["flags"]}
     for k in FIELDS:
         vals = sorted(float(t[k]) for t in runs)
         row[k + "_min"] = f"{vals[0]:.6f}"

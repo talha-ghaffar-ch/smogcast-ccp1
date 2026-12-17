@@ -30,7 +30,7 @@ int main(void) {
     printf("# tier n elements MB_3arrays ns_per_elem GBps_24B GBps_32B\n");
     for (int t = 0; t < 5; t++) {
         size_t N = (size_t)(ns[t] + 2) * (ns[t] + 2);
-        double *a = malloc(N * 8), *b = malloc(N * 8), *c = malloc(N * 8);
+        double *a = malloc(N * sizeof *a), *b = malloc(N * sizeof *b), *c = malloc(N * sizeof *c);
         if (!a || !b || !c) { fprintf(stderr, "out of memory\n"); return 1; }
         for (size_t k = 0; k < N; k++) { a[k] = 0.0; b[k] = 1.0; c[k] = 2.0; }
         int reps = (int)(4e8 / (double)N); if (reps < 3) reps = 3;   /* ~0.3 s */

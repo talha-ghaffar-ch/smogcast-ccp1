@@ -14,7 +14,9 @@ The model (all costs are per unit of work, measured once and then reused):
      t_compute      = stencil time per update on tier S, where all three arrays sit in L2
      t_memory(tier) = time per element of the triad probe on arrays of the tier's size
 t_compute, t_host, t_reduce and t_line are calibrated on tier S only; M, L and XL are
-predictions, compared with the measured minimum. Steps per hour come from smog_common.h.
+predictions, compared with the measured minimum. The steps per hour below are the
+generator's values for the four tiers (smog_common.h make_grid(), as `smog_serial n M --info`
+prints them).
 """
 import csv
 import json
@@ -26,6 +28,12 @@ RES = os.path.join(ROOT, "results")
 SPH = {120: 25, 480: 109, 1200: 320, 2400: 800}
 TIER = {120: "S", 480: "M", 1200: "L", 2400: "XL"}
 WINDOW = 3600.0                          # R1: 60 minutes
+
+
+def pc(x):
+    """A relative error as a percentage, without a minus sign on a rounded zero."""
+    s = f"{100 * x:6.1f}%"
+    return s.replace("-0.0%", " 0.0%")
 
 
 def load_summary():
@@ -104,8 +112,8 @@ def main():
             out.setdefault("model_" + mname, []).append(
                 {"label": label, "t_mem_ns": tmem, "t_stencil_pred_ns": tst, "t_stencil_meas_ns": meas_st,
                  "err_stencil": e1, "T_pred_s": pred, "T_meas_s": meas, "err_total": e2})
-            lines.append(f"  {label:18s} {tmem:9.3f} {tst:11.3f} {meas_st:11.3f} {100 * e1:6.1f}% "
-                         f"{pred:10.2f} {meas:10.2f} {100 * e2:6.1f}%")
+            lines.append(f"  {label:18s} {tmem:9.3f} {tst:11.3f} {meas_st:11.3f} {pc(e1)} "
+                         f"{pred:10.2f} {meas:10.2f} {pc(e2)}")
         lines.append("")
 
     for label in ("S_n120_M32", "M_n480_M4", "L_n1200_M1", "XL_n2400_M1_4h", "XL_n2400_M1_48h"):
@@ -149,7 +157,7 @@ def main():
 
     # Feasibility of the full product (48 h) against the 60-minute window, serial
     lines.append("SERIAL TIME OF THE FULL 48-HOUR PRODUCT (model, this laptop) AND SPEEDUP NEEDED FOR R1")
-    lines.append(f"  {'tier':4s} {'members':>7s} {'serial s':>10s} {'serial h':>9s} {'speedup for 60 min':>19s}")
+    lines.append(f"  {'tier':4s} {'members':>7s} {'serial s':>10s} {'serial h':>9s}  {'against the 60-minute window'}")
     for n in (120, 480, 1200, 2400):
         tst = max(cal["t_compute_ns"], bw[TIER[n]]["ns"])
         # use the measured per-update cost where we have it (better than the model)
@@ -161,7 +169,9 @@ def main():
             T = (w["stencil"] * tst + w["host"] * cal["t_host_ns"] + w["reduce"] * cal["t_reduce_ns"]) * 1e-9 \
                 + w["lines"] * cal["t_line_us"] * 1e-6
             out["feasibility"].append({"tier": TIER[n], "n": n, "M": M, "serial_s": T, "speedup_needed": T / WINDOW})
-            lines.append(f"  {TIER[n]:4s} {M:7d} {T:10.1f} {T / 3600:9.2f} {T / WINDOW:19.2f}")
+            verdict = (f"fits serially ({100 * T / WINDOW:.1f}% of the window)" if T <= WINDOW
+                       else f"needs a speedup of {T / WINDOW:.2f}x")
+            lines.append(f"  {TIER[n]:4s} {M:7d} {T:10.1f} {T / 3600:9.2f}  {verdict}")
     lines.append("")
     lines.append("MEMORY PROBE (triad, one core): " + ", ".join(
         f"{k} {v['mb']:.1f} MB -> {v['ns']:.3f} ns/elem ({v['gbs32']:.1f} GB/s counting 32 B)" for k, v in bw.items()))
