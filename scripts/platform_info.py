@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""platform_info.py -- record the machine and toolchain every timing was taken on.
+
+Usage:  python scripts/platform_info.py      writes results/platform.txt
+Works on Windows (this team's laptop) and on Linux (the course platform).
+"""
+import os
+import platform
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def sh(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, shell=isinstance(cmd, str)).stdout.strip()
+    except OSError:
+        return "n/a"
+
+
+def main():
+    out = [f"python      {sys.version.split()[0]}",
+           f"os          {platform.platform()}",
+           f"machine     {platform.machine()}",
+           f"gcc         {sh(['gcc', '--version']).splitlines()[0] if sh(['gcc', '--version']) else 'n/a'}",
+           f"gcc target  {sh(['gcc', '-dumpmachine'])}",
+           f"native      -march=native resolves to "
+           f"{(sh('gcc -march=native -Q --help=target') + chr(10)).split('-march=')[1].split()[0]}"]
+    if os.name == "nt":
+        ps = lambda q: sh(["powershell", "-NoProfile", "-Command", q])
+        out += [f"cpu         {ps('(Get-CimInstance Win32_Processor).Name')}",
+                f"cores       {ps('(Get-CimInstance Win32_Processor).NumberOfCores')} physical, "
+                f"{ps('(Get-CimInstance Win32_Processor).NumberOfLogicalProcessors')} logical",
+                f"max clock   {ps('(Get-CimInstance Win32_Processor).MaxClockSpeed')} MHz (base, as Windows reports it)",
+                f"caches      L2 {ps('(Get-CimInstance Win32_Processor).L2CacheSize')} KB total, "
+                f"L3 {ps('(Get-CimInstance Win32_Processor).L3CacheSize')} KB shared",
+                f"memory      {ps('[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)')} GB; "
+                f"modules: {ps('(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [string]([math]::Round($_.Capacity/1GB)) + \" GB @ \" + $_.Speed + \" MT/s\" }) -join \", \"')}",
+                f"model       {ps('(Get-CimInstance Win32_ComputerSystem).Manufacturer + \" \" + (Get-CimInstance Win32_ComputerSystem).Model')}",
+                f"power plan  {ps('powercfg /getactivescheme')}",
+                f"on AC       {ps('if ((Get-CimInstance Win32_Battery).BatteryStatus -eq 2) { \"yes\" } else { \"no / unknown\" }')}"]
+    else:
+        out += [f"cpu         {sh('grep -m1 \"model name\" /proc/cpuinfo | cut -d: -f2')}",
+                f"cores       {sh('nproc')} logical",
+                f"lscpu       {sh('lscpu | grep -E \"^(Socket|Core|Thread|L2|L3)\" | tr -s \" \" | paste -sd \";\"')}",
+                f"memory      {sh('free -g | awk \"/Mem/{print $2}\"')} GB"]
+    text = "\n".join(out) + "\n"
+    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
+    with open(os.path.join(ROOT, "results", "platform.txt"), "w") as f:
+        f.write(text)
+    print(text, end="")
+
+
+if __name__ == "__main__":
+    main()
