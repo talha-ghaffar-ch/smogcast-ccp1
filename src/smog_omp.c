@@ -13,7 +13,12 @@
        own private copy of dsum[9], dmax[9], ... and OpenMP combines the copies.
      - default(none) makes us state the scope of every variable.
 
-   Usage:  smog_omp n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+   Phase 3 (A3.2), cache blocking, switched on with --block K: a thread takes a
+   small block of rows through K time steps while the block is in the cache, and
+   only then moves on. The memory is read once per K steps instead of once per
+   step, and there is one barrier per K steps instead of one per step.
+
+   Usage:  smog_omp n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] [--block K]
    The number of threads is set with OMP_NUM_THREADS.                         */
 #define _POSIX_C_SOURCE 200809L
 #include <time.h>
@@ -27,13 +32,52 @@ static double now(void) {
     return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec;
 }
 
+static double *new_buffer(size_t cells) {
+    double *p = malloc(cells * sizeof *p);
+    if (!p) { fprintf(stderr, "out of memory\n"); exit(1); }
+    return p;
+}
+
+/* Cache blocking: take rows first..last from field C to field Cn, K steps later.
+   A cell needs its neighbours one step earlier, and they need theirs. So the
+   first step also updates K-1 extra rows on each side, the next step K-2, and so
+   on; the last step updates exactly first..last. The neighbour blocks compute
+   the extra rows too: this repeated work is the price for not having to wait.
+   The fields in between live in two small private buffers (buf) that start at
+   row first-K. Every cell is computed by new_value() as before: same bits.     */
+static void k_steps(const double *C, double *Cn, const double *S, double *buf[2],
+                    int n, int first, int last, int K, Coef a) {
+    const long w = n + 2;
+    for (int s = 0; s < K; s++) {
+        const int extra = K - 1 - s;
+        const int lo = (first - extra > 1) ? first - extra : 1;
+        const int hi = (last + extra < n) ? last + extra : n;
+        /* read C in the first step and write Cn in the last one, else a buffer */
+        const double *from = (s == 0)     ? C  : buf[s % 2];
+        double       *to   = (s == K - 1) ? Cn : buf[(s + 1) % 2];
+        const long from0 = (s == 0)     ? 0 : first - K;  /* row at the start of from */
+        const long to0   = (s == K - 1) ? 0 : first - K;  /* row at the start of to   */
+        for (long j = lo; j <= hi; j++) {
+            const double *restrict old = from + (j - from0) * w, *restrict src = S + j * w;
+            double *restrict new = to + (j - to0) * w;
+            for (long i = 1; i <= n; i++) new[i] = new_value(old, src, i, w, a);
+            new[0] = C[j * w]; new[n + 1] = C[j * w + n + 1];  /* west, east boundary */
+        }
+        /* the next step also reads the south and north boundary rows */
+        if (lo == 1) memcpy(to + (0 - to0) * w,     C,               w * sizeof *C);
+        if (hi == n) memcpy(to + (n + 1 - to0) * w, C + (n + 1) * w, w * sizeof *C);
+    }
+}
+
 int main(int argc, char **argv) {
     Options opt;
-    if (!read_options(argc, argv, &opt)) { fprintf(stderr, USAGE, argv[0]); return 2; }
+    if (!read_options(argc, argv, &opt, "--block")) { fprintf(stderr, USAGE, argv[0], "--block"); return 2; }
     const int n = opt.n;
     const Grid g = make_grid(n);
     const long w = n + 2;                         /* row length with ghost cells */
     const size_t N = (size_t)w * w;
+    const int K = (opt.tune > 1) ? opt.tune : 1;  /* steps per block, 1 = no blocking */
+    const int B = 2 * K;                          /* rows per block              */
 
     double *C    = malloc(N * sizeof *C);         /* field at the current step   */
     double *Cn   = malloc(N * sizeof *Cn);        /* field at the next step      */
@@ -68,6 +112,9 @@ int main(int argc, char **argv) {
 
             /* 2. the time steps. One parallel region for the whole hour. "from"
                and "to" are private pointers: every thread swaps its own pair.   */
+            int swaps = 0;
+            if (K == 1) {                           /* Phase 2: one step at a time */
+            swaps = g.steps_per_hour;
             #pragma omp parallel default(none) shared(C, Cn, S, n, w, g) firstprivate(a)
             {
                 double *from = C, *to = Cn;
@@ -82,8 +129,27 @@ int main(int argc, char **argv) {
                     double *tmp = from; from = to; to = tmp;
                 }
             }
+            } else {                                /* Phase 3: K steps at a time */
+            swaps = (g.steps_per_hour + K - 1) / K;
+            #pragma omp parallel default(none) shared(C, Cn, S, n, w, g, K, B) firstprivate(a)
+            {
+                double *from = C, *to = Cn, *buf[2];
+                buf[0] = new_buffer((B + 2 * K) * w);   /* private to this thread */
+                buf[1] = new_buffer((B + 2 * K) * w);
+                for (int s = 0; s < g.steps_per_hour; s += K) {
+                    const int left = g.steps_per_hour - s, now_K = (left < K) ? left : K;
+                    #pragma omp for schedule(static)
+                    for (int first = 1; first <= n; first += B) {
+                        const int last = (first + B - 1 < n) ? first + B - 1 : n;
+                        k_steps(from, to, S, buf, n, first, last, now_K, a);
+                    }                               /* implicit barrier here */
+                    double *tmp = from; from = to; to = tmp;
+                }
+                free(buf[0]); free(buf[1]);
+            }
+            }
             /* after an odd number of swaps the newest field is in Cn */
-            if (g.steps_per_hour % 2) { double *tmp = C; C = Cn; Cn = tmp; }
+            if (swaps % 2) { double *tmp = C; C = Cn; Cn = tmp; }
             double tc = now(); t.stencil += tc - tb;
 
             /* 3. hourly statistics with array reductions, and the 48-hour peak.

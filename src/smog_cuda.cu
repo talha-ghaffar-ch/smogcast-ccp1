@@ -16,7 +16,12 @@
      - The build uses --fmad=false: the GPU then rounds every operation exactly
        like the CPU, so every cell gets the same bits as in the serial version.
 
-   Usage:  smog_cuda n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] */
+   Phase 3 (A3.2), transfer minimisation, switched on with --keepsource 1: the
+   source field depends on the hour, not on the member. So the CPU computes the
+   field of each hour once, for the first member, and all of them stay on the GPU
+   for the other members.
+
+   Usage:  smog_cuda n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] [--keepsource 1] */
 #define _CRT_SECURE_NO_WARNINGS               /* Microsoft: allow fopen         */
 #include <chrono>
 #include "smog_shared.h"
@@ -115,7 +120,7 @@ __global__ void exceed_kernel(int *exc, const double *peak, int n) {
 
 int main(int argc, char **argv) {
     Options opt;
-    if (!read_options(argc, argv, &opt)) { fprintf(stderr, USAGE, argv[0]); return 2; }
+    if (!read_options(argc, argv, &opt, "--keepsource")) { fprintf(stderr, USAGE, argv[0], "--keepsource"); return 2; }
     const int n = opt.n;
     const Grid g = make_grid(n);
     const long w = n + 2;
@@ -126,9 +131,10 @@ int main(int argc, char **argv) {
     fprintf(stderr, "GPU: %s\n", gpu.name);
 
     /* device memory: the fields stay here until the end of the run */
-    double *C, *Cn, *S, *peak, *pop; int *exc; RowStats *rows; HotList *lists;
+    const int kept = opt.tune ? opt.hours : 1;          /* source fields to keep */
+    double *C, *Cn, *Skept, *peak, *pop; int *exc; RowStats *rows; HotList *lists;
     CHECK(cudaMalloc(&C, bytes));     CHECK(cudaMalloc(&Cn, bytes));
-    CHECK(cudaMalloc(&S, bytes));     CHECK(cudaMalloc(&peak, bytes));
+    CHECK(cudaMalloc(&Skept, kept * bytes)); CHECK(cudaMalloc(&peak, bytes));
     CHECK(cudaMalloc(&pop, bytes));   CHECK(cudaMalloc(&exc, N * sizeof(int)));
     CHECK(cudaMalloc(&rows, n * sizeof(RowStats)));
     CHECK(cudaMalloc(&lists, n * sizeof(HotList)));
@@ -170,8 +176,13 @@ int main(int argc, char **argv) {
             /* 1. inputs of this hour: source field on the CPU, then to the GPU */
             ta = seconds();
             const Coef a = make_coef(g, m, h);
-            fill_source(hS, n, n, 1, g.dx, h);
-            CHECK(cudaMemcpy(S, hS, bytes, cudaMemcpyHostToDevice));
+            double *S = opt.tune ? Skept + h * N : Skept;    /* where hour h lies */
+            if (m == 0 || !opt.tune) {
+                fill_source(hS, n, n, 1, g.dx, h);
+                double t0 = seconds();
+                CHECK(cudaMemcpy(S, hS, bytes, cudaMemcpyHostToDevice));
+                t.copy += seconds() - t0;
+            }
             ghost_kernel<<<line_grid, THREADS>>>(C,  n, east_inflow(h));
             ghost_kernel<<<line_grid, THREADS>>>(Cn, n, east_inflow(h));
             CHECK(cudaGetLastError());
@@ -242,7 +253,7 @@ int main(int argc, char **argv) {
     t.total = seconds() - t_start;
     print_timing("cuda", 1, &opt, g, &t, prob_sum);
 
-    CHECK(cudaFree(C));    CHECK(cudaFree(Cn));   CHECK(cudaFree(S));
+    CHECK(cudaFree(C));    CHECK(cudaFree(Cn));   CHECK(cudaFree(Skept));
     CHECK(cudaFree(peak)); CHECK(cudaFree(pop));  CHECK(cudaFree(exc));
     CHECK(cudaFree(rows)); CHECK(cudaFree(lists));
     free(hS); free(hB); free(hexc); free(hrows); free(hlists);

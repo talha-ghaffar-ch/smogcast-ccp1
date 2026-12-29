@@ -27,11 +27,13 @@ typedef struct {
     const char *out;            /* statistics file, checked by compare.py     */
     const char *hotfile;        /* --hotspots FILE, or NULL                   */
     const char *probfile;       /* --probmap FILE, or NULL                    */
+    int tune;                   /* the Phase 3 optimisation; 0 = off          */
 } Options;
 
-/* Returns 1 if the command line is valid, 0 if not. */
-static inline int read_options(int argc, char **argv, Options *o) {
-    o->n = o->M = 0; o->hours = HOURS;
+/* Returns 1 if the command line is valid, 0 if not. Each version has one Phase 3
+   optimisation with its own switch: --block, --overlap or --keepsource.      */
+static inline int read_options(int argc, char **argv, Options *o, const char *tune_switch) {
+    o->n = o->M = 0; o->hours = HOURS; o->tune = 0;
     o->out = o->hotfile = o->probfile = NULL;
     if (argc < 4) return 0;
     o->n = atoi(argv[1]); o->M = atoi(argv[2]); o->out = argv[3];
@@ -40,11 +42,12 @@ static inline int read_options(int argc, char **argv, Options *o) {
         if      (!strcmp(argv[a], "--hours"))    o->hours    = atoi(argv[a + 1]);
         else if (!strcmp(argv[a], "--hotspots")) o->hotfile  = argv[a + 1];
         else if (!strcmp(argv[a], "--probmap"))  o->probfile = argv[a + 1];
+        else if (!strcmp(argv[a], tune_switch))  o->tune     = atoi(argv[a + 1]);
         else return 0;
     }
-    return o->n >= 3 && o->M >= 1 && o->M <= 32 && o->hours >= 1 && o->hours <= HOURS;
+    return o->tune >= 0 && o->tune <= 64 && o->n >= 3 && o->M >= 1 && o->M <= 32 && o->hours >= 1 && o->hours <= HOURS;
 }
-#define USAGE "usage: %s n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]\n" \
+#define USAGE "usage: %s n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] [%s K]\n" \
               "       n >= 3 cells per side, M = 1..32 members, H = 1..48 hours\n"
 
 /* ---- 2. the update of one cell -------------------------------------------- */
@@ -138,16 +141,17 @@ static inline void probmap_write(FILE *f, const double *cnt, const double *hit, 
 #ifndef SMOG_CFLAGS             /* the Makefile passes the real flags in */
 #define SMOG_CFLAGS "unknown"
 #endif
-typedef struct { double total, init, host, stencil, halo, reduce, output; } Times;
+/* copy = the part of host that copies the source field to the GPU (CUDA only) */
+typedef struct { double total, init, host, stencil, halo, reduce, output, copy; } Times;
 static inline void print_timing(const char *version, int workers, const Options *o,
                                 Grid g, const Times *t, long long prob_sum) {
     const double updates = (double)o->M * o->hours * g.steps_per_hour * g.n * (double)g.n;
     fprintf(stderr,
             "TIMING version=%s workers=%d n=%d M=%d hours=%d total=%.6f init=%.6f "
-            "host=%.6f stencil=%.6f halo=%.6f reduce=%.6f output=%.6f "
+            "host=%.6f stencil=%.6f halo=%.6f reduce=%.6f output=%.6f copy=%.6f tune=%d "
             "ns_per_update=%.4f prob_sum=%lld cc=\"%s\" flags=\"%s\"\n",
             version, workers, o->n, o->M, o->hours, t->total, t->init, t->host,
-            t->stencil, t->halo, t->reduce, t->output, 1e9 * t->stencil / updates,
+            t->stencil, t->halo, t->reduce, t->output, t->copy, o->tune, 1e9 * t->stencil / updates,
             prob_sum, __VERSION__, SMOG_CFLAGS);
 }
 #endif

@@ -14,7 +14,11 @@
      - After every hour MPI_Allreduce combines the statistics of all ranks.
      - Only rank 0 writes files.
 
-   Usage:  mpiexec -n P smog_mpi n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] */
+   Phase 3 (A3.2), communication/computation overlap, switched on with
+   --overlap 1: start the halo messages, update the rows that need no halo while
+   the messages travel, then wait for them and update the two edge rows.
+
+   Usage:  mpiexec -n P smog_mpi n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] [--overlap 1] */
 #include <mpi.h>
 #include "smog_shared.h"
 
@@ -38,6 +42,24 @@ static void exchange_halos(double *C, int n, int nloc, int south, int north) {
                  MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 }
 
+/* The same exchange without waiting: MPI_Waitall must follow before the ghost
+   rows are read and before the edge rows are changed.                        */
+static void start_halos(double *C, int n, int nloc, int south, int north, MPI_Request req[4]) {
+    const long w = n + 2;
+    MPI_Irecv(C + 1,                  n, MPI_DOUBLE, south, 0, MPI_COMM_WORLD, &req[0]);
+    MPI_Irecv(C + (nloc + 1) * w + 1, n, MPI_DOUBLE, north, 1, MPI_COMM_WORLD, &req[1]);
+    MPI_Isend(C + nloc * w + 1,       n, MPI_DOUBLE, north, 0, MPI_COMM_WORLD, &req[2]);
+    MPI_Isend(C + w + 1,              n, MPI_DOUBLE, south, 1, MPI_COMM_WORLD, &req[3]);
+}
+
+/* One time step for my local rows first..last. */
+static void update_rows(double *restrict new, const double *restrict old, const double *restrict src,
+                        int n, long first, long last, Coef a) {
+    const long w = n + 2;
+    for (long j = first; j <= last; j++)
+        for (long k = j * w + 1; k <= j * w + n; k++) new[k] = new_value(old, src, k, w, a);
+}
+
 int main(int argc, char **argv) {
     MPI_Init(&argc, &argv);
     int rank, P;
@@ -45,9 +67,9 @@ int main(int argc, char **argv) {
     MPI_Comm_size(MPI_COMM_WORLD, &P);
 
     Options opt;
-    const int ok = read_options(argc, argv, &opt);
+    const int ok = read_options(argc, argv, &opt, "--overlap");
     if (!ok || P > opt.n) {                       /* every rank decides the same */
-        if (rank == 0 && !ok) fprintf(stderr, USAGE, argv[0]);
+        if (rank == 0 && !ok) fprintf(stderr, USAGE, argv[0], "--overlap");
         if (rank == 0 && ok)  fprintf(stderr, "smog_mpi: %d ranks but only %d rows; "
                                               "every rank needs at least one row\n", P, opt.n);
         MPI_Finalize();
@@ -101,14 +123,22 @@ int main(int argc, char **argv) {
             /* 2. the time steps: exchange halos, update my rows, swap */
             double halo = 0.0;
             for (int s = 0; s < g.steps_per_hour; s++) {
-                const double t0 = MPI_Wtime();
-                exchange_halos(C, n, nloc, south, north);
-                halo += MPI_Wtime() - t0;
-                const double *restrict old = C, *restrict src = S;
-                double *restrict new = Cn;
-                for (long j = 1; j <= nloc; j++)
-                    for (long k = j * w + 1; k <= j * w + n; k++)
-                        new[k] = new_value(old, src, k, w, a);
+                double t0 = MPI_Wtime();
+                if (!opt.tune) {                    /* Phase 2: halos first */
+                    exchange_halos(C, n, nloc, south, north);
+                    halo += MPI_Wtime() - t0;
+                    update_rows(Cn, C, S, n, 1, nloc, a);
+                } else {                            /* Phase 3: overlap */
+                    MPI_Request req[4]; MPI_Status done[4];
+                    start_halos(C, n, nloc, south, north, req);
+                    halo += MPI_Wtime() - t0;
+                    update_rows(Cn, C, S, n, 2, nloc - 1, a);     /* need no halo */
+                    t0 = MPI_Wtime();
+                    MPI_Waitall(4, req, done);
+                    halo += MPI_Wtime() - t0;
+                    update_rows(Cn, C, S, n, 1, 1, a);            /* the edge rows */
+                    if (nloc > 1) update_rows(Cn, C, S, n, nloc, nloc, a);
+                }
                 double *tmp = C; C = Cn; Cn = tmp;
             }
             double tc = MPI_Wtime(); t.halo += halo; t.stencil += tc - tb - halo;
