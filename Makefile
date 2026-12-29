@@ -5,6 +5,8 @@
 #   make             build the serial, OpenMP, MPI and CUDA versions
 #   make cpu         the same without CUDA (for a machine without an NVIDIA GPU)
 #   make test        run the verification suite (tests/run_tests.py)
+#   make phase3      build, re-test with the Phase 3 optimisations on, measure, and
+#                    run the full forecasts
 #   make phase1      the extra serial builds that the Phase 1 report compares
 #
 # Phase 2 programs:
@@ -62,6 +64,11 @@ phase2: all
 	$(PYTHON) tests/run_tests.py
 	$(PYTHON) scripts/time_phase2.py
 
+phase3: all probe$(EXE) smog_cuda_fma$(EXE)
+	$(PYTHON) tests/run_tests.py optimized
+	$(PYTHON) scripts/run_phase3.py
+	$(PYTHON) scripts/advisory.py
+
 test: all
 	$(PYTHON) tests/run_tests.py
 
@@ -76,6 +83,14 @@ smog_mpi$(EXE): src/smog_mpi.c src/smog_shared.h kit/smog_common.h
 
 smog_cuda$(EXE): src/smog_cuda.cu src/smog_shared.h kit/smog_common.h
 	$(NVCC) $(NVFLAGS) "-DSMOG_CFLAGS=\"$(NVFLAGS)\"" -Ikit -o $@ src/smog_cuda.cu
+
+# ---- Phase 3 (diagnosis only) ---------------------------------------------------
+probe$(EXE): tools/probe.c
+	$(CC) $(STD) $(OPT) -fopenmp -o $@ tools/probe.c
+
+# the same program, but the GPU may fuse a multiplication and an addition
+smog_cuda_fma$(EXE): src/smog_cuda.cu src/smog_shared.h kit/smog_common.h
+	$(NVCC) -O3 -arch=sm_120 --fmad=true "-DSMOG_CFLAGS=\"-O3 -arch=sm_120 --fmad=true\"" -Ikit -o $@ src/smog_cuda.cu
 
 # ---- Phase 1 -----------------------------------------------------------------
 
@@ -100,6 +115,6 @@ bwbench$(EXE): tools/bwbench.c
 	$(CC) -std=c11 -Wall -Wextra $(OPT) -o $@ tools/bwbench.c $(LIBS)
 
 clean:
-	$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out smog_omp$(EXE) smog_mpi$(EXE) smog_cuda$(EXE)
+	$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out smog_omp$(EXE) smog_mpi$(EXE) smog_cuda$(EXE) probe$(EXE) smog_cuda_fma$(EXE)
 
-.PHONY: all cpu phase2 test phase1 pg clean
+.PHONY: all cpu phase2 phase3 test phase1 pg clean
