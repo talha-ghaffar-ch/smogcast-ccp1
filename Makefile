@@ -1,6 +1,18 @@
-# SmogCast (CCP-1) Phase 1 build.
+# SmogCast (CCP-1) build.
 # Windows (MinGW-w64 GCC):  mingw32-make        Linux / lab:  make
 #
+#   make phase2      ONE COMMAND: build everything, run every test, take the timings
+#   make             build the serial, OpenMP, MPI and CUDA versions
+#   make cpu         the same without CUDA (for a machine without an NVIDIA GPU)
+#   make test        run the verification suite (tests/run_tests.py)
+#   make phase1      the extra serial builds that the Phase 1 report compares
+#
+# Phase 2 programs:
+#   smog_omp         OpenMP version           (same flags as smog_serial)
+#   smog_mpi         MPI version              (same flags as smog_serial)
+#   smog_cuda        CUDA version             (nvcc -O3 -arch=sm_120 --fmad=false)
+#
+# Phase 1 programs:
 #   smog_serial      official baseline build  (-O3 -march=native)
 #   smog_serial_fma  same, but lets GCC fuse multiply-adds (-ffp-contract=fast):
 #                    different rounding, used to test numerical robustness.
@@ -28,16 +40,44 @@ EXE = .exe
 RM  = python -c "import os, sys; [os.remove(f) for f in sys.argv[1:] if os.path.exists(f)]"
 # gprof's sampler cannot map addresses in a relocatable (ASLR) Windows binary
 PGLINK = -no-pie -Wl,--disable-dynamicbase
+PYTHON = python
+NVCC   = scripts\nvcc.bat
 else
 EXE =
 RM  = rm -f
 PGLINK =
+PYTHON = python3
+NVCC   = nvcc
 endif
+NVFLAGS = -O3 -arch=sm_120 --fmad=false
 
 SRC  = src/smog_serial.c
 DEPS = $(SRC) kit/smog_common.h
 
-all: smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) bwbench$(EXE)
+all: cpu smog_cuda$(EXE)
+
+cpu: smog_serial$(EXE) smog_omp$(EXE) smog_mpi$(EXE)
+
+phase2: all
+	$(PYTHON) tests/run_tests.py
+	$(PYTHON) scripts/time_phase2.py
+
+test: all
+	$(PYTHON) tests/run_tests.py
+
+phase1: smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) bwbench$(EXE)
+
+# ---- Phase 2 -----------------------------------------------------------------
+smog_omp$(EXE): src/smog_omp.c src/smog_shared.h kit/smog_common.h
+	$(CC) $(STD) $(OPT) -fopenmp "-DSMOG_CFLAGS=\"$(OPT) -fopenmp\"" -o $@ src/smog_omp.c $(LIBS)
+
+smog_mpi$(EXE): src/smog_mpi.c src/smog_shared.h kit/smog_common.h
+	mpicc $(STD) $(OPT) "-DSMOG_CFLAGS=\"$(OPT)\"" -o $@ src/smog_mpi.c $(LIBS)
+
+smog_cuda$(EXE): src/smog_cuda.cu src/smog_shared.h kit/smog_common.h
+	$(NVCC) $(NVFLAGS) "-DSMOG_CFLAGS=\"$(NVFLAGS)\"" -Ikit -o $@ src/smog_cuda.cu
+
+# ---- Phase 1 -----------------------------------------------------------------
 
 pg: smog_serial_pg$(EXE)
 
@@ -60,6 +100,6 @@ bwbench$(EXE): tools/bwbench.c
 	$(CC) -std=c11 -Wall -Wextra $(OPT) -o $@ tools/bwbench.c $(LIBS)
 
 clean:
-	$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out
+	$(RM) smog_serial$(EXE) smog_serial_fma$(EXE) smog_serial_O2$(EXE) smog_serial_O0$(EXE) smog_serial_pg$(EXE) bwbench$(EXE) gmon.out smog_omp$(EXE) smog_mpi$(EXE) smog_cuda$(EXE)
 
-.PHONY: all pg clean
+.PHONY: all cpu phase2 test phase1 pg clean

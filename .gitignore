@@ -1,6 +1,12 @@
 # build outputs
 *.exe
 *.o
+*.exp
+*.lib
+build/
+smog_omp
+smog_mpi
+smog_cuda
 smog_serial
 smog_serial_O0
 smog_serial_O2
