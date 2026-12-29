@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""run_tests.py -- the Phase 2 verification suite (A2.2).
+"""run_tests.py -- the verification suite (A2.2), also used to re-verify Phase 3 (A3.2).
 
 Usage:  python tests/run_tests.py [matrix] [errors] [determinism] [gputools]    default: all
+        python tests/run_tests.py optimized
         (build first, with "mingw32-make" on Windows or "make" on Linux)
 
 It runs five groups of tests (1 and 2 together are "matrix") and writes
@@ -15,6 +16,8 @@ results/phase2/:
   4. determinism   the same run repeated 10 times               -> determinism.txt
   5. gputools      NVIDIA's compute-sanitizer looks for memory errors, leaks and
                    shared-memory races in the CUDA version      -> gpu_tools.txt
+"optimized" repeats groups 1, 2, 4 and 5 with the Phase 3 optimisations switched on
+and writes to results/phase3/.
 (The race check of OpenMP and the deadlock check of MPI need Linux tools: see
 tests/linux_checks.sh.)
 
@@ -36,6 +39,8 @@ OUT = os.path.join(ROOT, "results", "phase2")
 TMP = os.path.join(ROOT, "build", "test_out")          # not kept in Git
 REF = os.path.join(ROOT, "kit", "reference")
 TIMEOUT = 900
+# The Phase 3 switch of each version. "omp+" means smog_omp with its switch on.
+OPTIMIZED = {"omp": ["--block", "6"], "mpi": ["--overlap", "1"], "cuda": ["--keepsource", "1"]}
 
 TIERS = [  # name, n, members, hours, instructor's reference file, worker counts
     ("S",  120,  32, 48, "ref_S_n120_M32.txt", [1, 2, 4, 6, 7, 11, 12]),
@@ -58,7 +63,8 @@ def exe(name):
 def command(version, workers, args):
     """The command line and the environment that start one version."""
     env = dict(os.environ)
-    cmd = [exe("smog_" + version)] + [str(a) for a in args]
+    optimized, version = version.endswith("+"), version.rstrip("+")
+    cmd = [exe("smog_" + version)] + [str(a) for a in args] + (OPTIMIZED[version] if optimized else [])
     if version == "omp":
         env["OMP_NUM_THREADS"] = str(workers)
     if version == "mpi":
@@ -111,15 +117,15 @@ def judge(files, serial, reference):
     return not notes, worst, "; ".join(notes)
 
 
-def matrix(versions):
+def matrix(versions, out=OUT):
     """Groups 1 and 2. Every version against the serial baseline."""
     cases = []
     for name, n, M, hours, ref, counts in TIERS:
-        jobs = [(v, w) for v in versions for w in (counts if v != "cuda" else [1])]
+        jobs = [(v, w) for v in versions for w in (counts if v.rstrip("+") != "cuda" else [1])]
         cases.append(("tier " + name, n, M, hours, ref, jobs))
     for what, n, M, hours, threads, ranks in EDGES:
         workers = {"omp": threads, "mpi": ranks, "cuda": 1}
-        cases.append(("edge: " + what, n, M, hours, None, [(v, workers[v]) for v in versions]))
+        cases.append(("edge: " + what, n, M, hours, None, [(v, workers[v.rstrip("+")]) for v in versions]))
 
     failed, rows = 0, []
     for name, n, M, hours, ref, jobs in cases:
@@ -135,7 +141,7 @@ def matrix(versions):
                          "instructor" if ref else "serial", worst, "PASS" if ok else "FAIL", note])
             print(f"{'PASS' if ok else 'FAIL'}  {name:44s} n={n:<5d} {version:6s} "
                   f"workers={workers:<3d} worst rel. error {worst}  {note}", flush=True)
-    with open(os.path.join(OUT, "test_matrix.csv"), "w", newline="") as f:
+    with open(os.path.join(out, "test_matrix.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["case", "n", "members", "hours", "version", "workers", "divides_n",
                     "compared_with", "worst_rel_error", "result", "note"])
@@ -173,13 +179,13 @@ def errors(versions):
     return len(cases), failed
 
 
-def determinism(versions, repeats=10):
+def determinism(versions, out=OUT, repeats=10):
     """Group 4. Requirement: maxima, counts, prob_sum, hotspots and the map are
     the same bytes in every run; the sums stay within the tolerance. We also
     record whether the whole statistics file was the same in every run."""
     failed, lines = 0, []
     for version in versions:
-        workers = 1 if version == "cuda" else 6
+        workers = 1 if version.startswith("cuda") else 6
         exact, whole, worst_all, ok = set(), set(), 0.0, True
         serial, _ = run("serial", 1, 120, 4, 48)
         for r in range(repeats):
@@ -200,22 +206,24 @@ def determinism(versions, repeats=10):
                      f"{len(whole)} version(s) of the whole statistics file; "
                      f"worst relative error {worst_all:.2e}")
         print(lines[-1], flush=True)
-    with open(os.path.join(OUT, "determinism.txt"), "w") as f:
+    with open(os.path.join(out, "determinism.txt"), "w") as f:
         f.write("tier S, 4 members, 48 hours\n" + "\n".join(lines) + "\n")
     return len(versions), failed
 
 
-def gputools(versions):
+def gputools(versions, out=OUT):
     """Group 5. Each tool runs smog_cuda and must report zero problems."""
-    if "cuda" not in versions:
+    version = next((v for v in versions if v.startswith("cuda")), None)
+    if version is None:
         return 0, 0
+    M = 2 if version == "cuda+" else 1           # the kept fields need a second member
     path = os.environ.get("CUDA_PATH", "/usr/local/cuda")
     tool = os.path.join(path, "compute-sanitizer", "compute-sanitizer" + (".exe" if WIN else ""))
     checks = [("memcheck", ["--leak-check", "full"], "ERROR SUMMARY: 0 errors"),
               ("racecheck", [], "RACECHECK SUMMARY: 0 hazards")]
     failed, lines = 0, []
     for name, options, clean in checks:
-        cmd, env = command("cuda", 1, [121, 1, os.path.join(TMP, "tool.txt"), "--hours", 2,
+        cmd, env = command(version, 1, [121, M, os.path.join(TMP, "tool.txt"), "--hours", 2,
                                          "--hotspots", os.path.join(TMP, "tool_hot.txt")])
         p = subprocess.run([tool, "--tool", name] + options + cmd, env=env,
                            capture_output=True, text=True, timeout=TIMEOUT)
@@ -223,11 +231,24 @@ def gputools(versions):
         ok = p.returncode == 0 and clean in text
         failed += not ok
         summary = [l.strip("= ") for l in text.splitlines() if "SUMMARY" in l]
-        lines.append(f"{'PASS' if ok else 'FAIL'}  {name:10s} n=121, 1 member, 2 hours: {'; '.join(summary)}")
+        lines.append(f"{'PASS' if ok else 'FAIL'}  {name:10s} n=121, {M} member{'s' if M > 1 else ''}, 2 hours: {'; '.join(summary)}")
         print(lines[-1], flush=True)
-    with open(os.path.join(OUT, "gpu_tools.txt"), "w") as f:
+    with open(os.path.join(out, "gpu_tools.txt"), "w") as f:
         f.write("\n".join(lines) + "\n")
     return len(checks), failed
+
+
+def optimized(versions):
+    """Phase 3: the same matrix, determinism test and GPU checks with the switches on."""
+    out = os.path.join(ROOT, "results", "phase3")
+    os.makedirs(out, exist_ok=True)
+    versions = [v + "+" for v in versions]
+    done = [group(versions, out) for group in (matrix, determinism, gputools)]
+    count, failed = sum(c for c, _ in done), sum(f for _, f in done)
+    with open(os.path.join(out, "test_summary.txt"), "w") as f:
+        f.write(f"{count - failed} of {count} tests passed with the "
+                f"optimisations on; versions tested: {', '.join(versions)}\n")
+    return count, failed
 
 
 def main():
@@ -237,8 +258,10 @@ def main():
     missing = [v for v in ("omp", "mpi", "cuda") if v not in versions]
     if missing:
         print("NOT TESTED, because they are not built here:", ", ".join(missing))
-    groups = {"matrix": matrix, "errors": errors, "determinism": determinism, "gputools": gputools}
-    chosen = sys.argv[1:] or list(groups)
+    groups = {"matrix": matrix, "errors": errors, "determinism": determinism, "gputools": gputools,
+              "optimized": optimized}
+    phase2 = [name for name in groups if name != "optimized"]
+    chosen = sys.argv[1:] or phase2
     if any(name not in groups for name in chosen):
         sys.exit(__doc__)
     total = bad = 0
@@ -248,7 +271,7 @@ def main():
         count, failed = group(versions)
         total, bad = total + count, bad + failed
     line = f"{total - bad} of {total} tests passed; versions tested: {', '.join(versions)}"
-    if len(chosen) == len(groups):                      # only a full run is recorded
+    if chosen == phase2:                                # only a full run is recorded
         with open(os.path.join(OUT, "summary.txt"), "w") as f:
             f.write(line + "\n")
     print("\n" + line)

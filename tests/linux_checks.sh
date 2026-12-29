@@ -48,14 +48,14 @@ grep -q "Archer detected" "$WORK/bad_race.log" && say "Archer is active" || say 
 n=$(races "$WORK/bad_race.log")
 [ "$n" -gt 0 ] && ok=yes || ok=no
 result $ok "control: the program with a known race is reported ($n reports)"
-for t in 4 7; do
-    log=$WORK/omp_$t.log
+for t in 4 7; do for k in 0 6; do          # k = 6: the cache blocking of Phase 3
+    log=$WORK/omp_${t}_$k.log
     OMP_NUM_THREADS=$t "$WORK/omp_tsan" 120 2 "$WORK/omp_$t.txt" --hours 6 \
-        --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv" > "$log" 2>&1
+        --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv" --block $k > "$log" 2>&1
     code=$?; n=$(races "$log")
     [ $code -eq 0 ] && [ "$n" -eq 0 ] && ok=yes || ok=no
-    result $ok "smog_omp, tier S, 2 members, 6 hours, $t threads: $n races, exit code $code"
-done
+    result $ok "smog_omp --block $k, tier S, 2 members, 6 hours, $t threads: $n races, exit code $code"
+done; done
 unset OMP_TOOL_LIBRARIES ARCHER_OPTIONS TSAN_OPTIONS
 
 # ---- 2. MPI: deadlocks ----------------------------------------------------------
@@ -84,15 +84,15 @@ else
     must bad_deadlock 2 "$WORK/bad_deadlock"
     grep -qi "deadlock" "$WORK/bad_deadlock/MUST_Output.html" 2>/dev/null && ok=yes || ok=no
     result $ok "control: the program with a known deadlock is reported"
-    for p in 2 4 7; do
-        must mpi_$p $p "$WORK/mpi_must" 120 1 "$WORK/mpi_$p.txt" --hours 2 \
-            --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv"
-        html=$WORK/mpi_$p/MUST_Output.html
+    for p in 2 4 7; do for k in 0 1; do    # k = 1: the halo overlap of Phase 3
+        must mpi_${p}_$k $p "$WORK/mpi_must" 120 1 "$WORK/mpi_$p.txt" --hours 2 \
+            --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv" --overlap $k
+        html=$WORK/mpi_${p}_$k/MUST_Output.html
         grep -qi "no MPI usage errors" "$html" 2>/dev/null && ok=yes || ok=no
-        result $ok "smog_mpi, tier S, 1 member, 2 hours, $p ranks: MUST reports no deadlock and no MPI error"
+        result $ok "smog_mpi --overlap $k, tier S, 1 member, 2 hours, $p ranks: MUST reports no deadlock and no MPI error"
         [ $ok = no ] && { sed 's/<[^>]*>/ /g' "$html" 2>/dev/null | grep -iE "error|warning" | head -n 5
-                          tail -n 5 "$WORK/mpi_$p/run.log"; } | tee -a "$OUT"
-    done
+                          tail -n 5 "$WORK/mpi_${p}_$k/run.log"; } | tee -a "$OUT"
+    done; done
 fi
 
 say ""
