@@ -27,13 +27,128 @@ configuration we can defend (Phase 3).
 
 | Phase | What it delivers | State |
 |---|---|---|
-| 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline with its measurement method, profile and performance model (A1.1 to A1.4) | Complete. The baseline passes the instructor's reference test |
-| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds | Next. The GPU set-up for our RTX 5060 Ti 16 GB is ready in `cuda/` (see below) |
+| 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline, profile and performance model (A1.1 to A1.4) | Complete |
+| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Built and tested; the Linux race and deadlock checks are still to run |
 | 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, final report | Later |
 
-**Phase 1 report:** [`docs/SmogCast_Phase1_Report.pdf`](docs/SmogCast_Phase1_Report.pdf) (to read on GitHub) and
-[`docs/SmogCast_Phase1_Report.docx`](docs/SmogCast_Phase1_Report.docx) (the Word original).
+**Reports:** [Phase 1](docs/SmogCast_Phase1_Report.pdf) and
+[Phase 2](docs/SmogCast_Phase2_Report.pdf) (the Word originals are beside them in `docs/`).
 **Contribution log:** [`docs/SmogCast_Contribution_Log.docx`](docs/SmogCast_Contribution_Log.docx).
+
+## Phase 2: one command to build and run everything
+
+After the tools below are installed, open PowerShell in the repository root:
+
+```
+mingw32-make phase2
+```
+
+(On Linux: `make phase2`.) It builds the serial, OpenMP, MPI and CUDA versions,
+runs every test, takes the timings, and writes everything to `results/phase2/`.
+It takes about 14 minutes on our PC. There are no input files to download and
+no random numbers: the instructor's generator `kit/smog_common.h` computes the
+same inputs on every run.
+
+Smaller steps:
+
+| Command | What it does |
+|---|---|
+| `mingw32-make` | build the four versions only |
+| `mingw32-make cpu` | build without CUDA (for a PC without an NVIDIA GPU) |
+| `mingw32-make test` | build, then run the tests without the timings |
+| `python tests/run_tests.py matrix` | one group of tests: `matrix`, `errors`, `determinism` or `gputools` |
+| `python scripts/time_phase2.py` | the timings only |
+| `bash tests/linux_checks.sh` | race check (OpenMP) and deadlock check (MPI), on Linux only |
+
+### Tools we used
+
+| Tool | Version | Needed for | Install on Windows (PowerShell as administrator) |
+|---|---|---|---|
+| Python | 3.12.10 | test and timing scripts, `compare.py` | `winget install Python.Python.3.12` |
+| MSYS2 | 2026-12-16 | gives GCC and Make | `winget install MSYS2.MSYS2` |
+| GCC with OpenMP, Make | 16.2.0, 4.4.1 | serial, OpenMP and MPI versions | in the MSYS2 window: `pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libgomp mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-msmpi` |
+| Microsoft MPI | 10.1.3 | `mpiexec` | `winget install Microsoft.msmpi` |
+| Visual Studio 2022 Build Tools | 17.14 | the C++ compiler that `nvcc` needs | `winget install Microsoft.VisualStudio.2022.BuildTools`, with the "Desktop development with C++" workload |
+| CUDA Toolkit | 13.5 | CUDA version (`-arch=sm_120` for the RTX 50 series) | `winget install Nvidia.CUDA` |
+
+`C:\msys64\ucrt64\bin` must be on the PATH.
+
+### Run one version by hand
+
+```
+.\smog_serial.exe 120 32 mine.txt
+$env:OMP_NUM_THREADS = 6; .\smog_omp.exe 120 32 mine.txt
+mpiexec -n 6 .\smog_mpi.exe 120 32 mine.txt
+.\smog_cuda.exe 120 32 mine.txt
+python kit/compare.py kit/reference/ref_S_n120_M32.txt mine.txt
+```
+
+The arguments are the cells per side n (120, 480, 1200 or 2400 for tiers S, M, L
+and XL), the number of members (1 to 32) and the output file. Options:
+`--hours H` simulates only the first H hours, `--hotspots FILE` writes the top-20
+hotspots of every hour, and `--probmap FILE` writes the 1 km exceedance-probability
+map.
+
+### Where each Phase 2 result comes from
+
+| File in `results/phase2/` | Contents | Made by |
+|---|---|---|
+| `platform.txt` | the PC, compiler versions and driver | `python scripts/time_phase2.py` |
+| `test_matrix.csv` | every version on tiers S, M, L and XL with 1 to 12 threads or processes, and the edge cases | `python tests/run_tests.py matrix` |
+| `error_cases.txt` | wrong input must give a message, not a crash or a hang | `python tests/run_tests.py errors` |
+| `determinism.txt` | each version run 10 times | `python tests/run_tests.py determinism` |
+| `gpu_tools.txt` | NVIDIA compute-sanitizer: memory errors, leaks and shared-memory races | `python tests/run_tests.py gputools` |
+| `linux_checks.txt` | ThreadSanitizer on the OpenMP version and MUST on the MPI version | `bash tests/linux_checks.sh`, on Linux |
+| `timings.csv`, `timings_raw.csv` | minimum and median of 5 runs, and every single run | `python scripts/time_phase2.py` |
+
+### Phase 2 results at a glance
+
+All timings come from our PC (Intel Core i5-11400F, 32 GB, NVIDIA GeForce RTX 5060
+Ti 16 GB, Windows 11), not from the course platform.
+
+- **Tests:** 81 of 81 pass. Means and exposure are within 1e-12 of the reference;
+  maxima, counts, hotspots and the 1 km map are identical to the serial baseline.
+- **Repeated runs:** 10 runs of each version gave the same output file every time.
+- **GPU checks:** NVIDIA's tools found no memory error, no leak and no race.
+
+Time of the whole run in seconds, fastest of 5, with the speedup over serial:
+
+| Version | S, 32 members, 48 h | M, 4 members, 48 h | L, 1 member, 12 h | XL, 1 member, 2 h |
+|---|---|---|---|---|
+| Serial | 3.03 | 8.62 | 7.37 | 10.99 |
+| OpenMP, 6 threads | 3.00 (1.0x) | 2.98 (2.9x) | 4.82 (1.5x) | 8.23 (1.3x) |
+| OpenMP, 12 threads | 4.86 (0.6x) | 2.71 (3.2x) | 4.65 (1.6x) | 8.09 (1.4x) |
+| MPI, 6 processes | 0.92 (3.3x) | 2.45 (3.5x) | 4.74 (1.6x) | 8.20 (1.3x) |
+| CUDA | 2.00 (1.5x) | 3.68 (2.3x) | 1.84 (4.0x) | 1.90 (5.8x) |
+
+The GPU is best on the large grids and MPI on the small ones. OpenMP does not help
+on tier S, because the threads wait for each other after every step and that
+costs more than the small amount of work it saves.
+
+## Repository layout
+
+```
+kit/                    instructor's kit v1.1, unchanged: generator header,
+                        compare.py and the two reference outputs
+src/smog_serial.c       serial baseline (Phase 1, unchanged)
+src/smog_shared.h       what the parallel versions share: command line, the update
+                        of one cell, top-20 list, 1 km map
+src/smog_omp.c          OpenMP version: rows divided among threads
+src/smog_mpi.c          MPI version: blocks of rows, halo exchange, Allreduce
+src/smog_cuda.cu        CUDA version: 2D kernel, fields stay on the GPU
+tests/run_tests.py      Phase 2 verification suite
+tests/linux_checks.sh   race and deadlock checks with Linux tools
+tests/bad_*.c           two small programs with a known mistake; the Linux tools
+                        must find it
+scripts/time_phase2.py  Phase 2 timings
+scripts/nvcc.bat        starts nvcc with Microsoft's compiler on the PATH
+scripts/ (the others)   Phase 1 checks, timings and performance model
+tools/bwbench.c         Phase 1 memory-bandwidth probe
+results/phase2/         every Phase 2 result
+results/ (the rest)     every Phase 1 result
+docs/                   reports, figures and contribution log
+Makefile                all builds
+```
 
 ## Phase 1 results at a glance
 
@@ -79,103 +194,6 @@ tolerance. L is checked over all 48 hours and XL over the first 4 hours
   (about 30 minutes). XL (50 m) with 32 members would take about 4.5 hours.
   That needs roughly 5 times more speed, which points to the GPU.
 
-## Repository layout
-
-```
-kit/                         instructor's Phase 1 kit v1.1, unchanged:
-  smog_common.h              generator header (parameters, inputs, statistics)
-  smog_inputs.c              writes the generator's input fields as CSV
-  compare.py                 the reference test
-  reference/                 reference outputs for tiers S and M
-src/smog_serial.c            serial baseline: time loop, stencil with double
-                             buffering, 48-hour peak, exceedance map, timers
-tools/bwbench.c              single-core memory-bandwidth probe used by the model
-cuda/check_env.ps1           checks a Windows PC for Phase 2 GPU work
-cuda/build.ps1               builds (and runs) the GPU smoke test with nvcc
-cuda/CMakeLists.txt          the same build with CMake
-cuda/smoke_test.cu           GPU smoke test: device, bandwidth, launch cost, PCIe
-scripts/verify.py            reference test (the Phase 1 gate) for every build
-scripts/bench.py             timing runs: warm-up, then repetitions (min/median/max)
-scripts/model.py             work and memory model, prediction error, Amdahl bounds
-scripts/tier_agreement.py    do two grid resolutions give the same district decisions?
-scripts/platform_info.py     records the machine and the compiler
-scripts/run_phase1.py        runs every Phase 1 step in order
-results/                     every number in the report (guide below)
-docs/                        Phase 1 report (Word and PDF) and contribution log
-docs/figures/                the report's figures and the scripts that draw them
-Makefile                     builds every binary
-```
-
-## Requirements
-
-| Tool | Version we used | Needed for |
-|---|---|---|
-| GCC (C11) | 16.2.0, MSYS2 UCRT64 | building the solver and the probe |
-| GNU Make | 4.4.1 (`mingw32-make` on Windows) | `make all pg` |
-| Python 3 | 3.12.10, standard library only | `compare.py` and every script |
-| gprof | from binutils, installed with GCC | the `profile` step only |
-| matplotlib, numpy | 3.11.2, 2.5.5 | redrawing the report's figures only |
-
-On Windows we installed MSYS2 and then ran
-`pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make`, with
-`C:\msys64\ucrt64\bin` on the PATH. If typing `python` on Windows opens the
-Microsoft Store, turn off the `python.exe` and `python3.exe` entries under
-Settings > Apps > Advanced app settings > App execution aliases. On Linux any
-recent GCC works, and the commands below use `make`, `./smog_serial` and
-`python3` instead.
-
-## Build
-
-```
-mingw32-make all pg      # Windows
-make all pg              # Linux
-```
-
-| Binary | Flags | Used for |
-|---|---|---|
-| `smog_serial` | `-O3 -march=native` | the official baseline |
-| `smog_serial_fma` | the same plus `-ffp-contract=fast` | a build that rounds differently, for the L and XL cross-check |
-| `smog_serial_O2`, `smog_serial_O0` | `-O2`, `-O0` | the effect of compiler flags |
-| `smog_serial_pg` | `-O2 -pg -fno-inline` | the gprof profile |
-| `bwbench` | `-O3 -march=native` | the memory-bandwidth probe |
-
-All of them compile without warnings under `-Wall -Wextra`.
-`mingw32-make clean` (or `make clean`) removes them again.
-
-## Run
-
-```
-smog_serial n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE] [--inplace]
-smog_serial n M --info
-```
-
-| Tier | Grid | Command on Windows (PowerShell) |
-|---|---|---|
-| S | 120 x 120 (1 km) | `.\smog_serial.exe 120 32 mine_S.txt` |
-| M | 480 x 480 (250 m) | `.\smog_serial.exe 480 4 mine_M.txt` |
-| L | 1200 x 1200 (100 m) | `.\smog_serial.exe 1200 1 mine_L.txt` |
-| XL | 2400 x 2400 (50 m) | `.\smog_serial.exe 2400 1 mine_XL.txt` (about 8.5 minutes per member on our laptop) |
-
-| Option | Meaning |
-|---|---|
-| `--hours H` | simulate only the first H hours (used to time the big tiers quickly) |
-| `--hotspots FILE` | also write the top-20 hotspot cells of every member and hour |
-| `--probmap FILE` | also write the 1 km exceedance-probability map as CSV |
-| `--inplace` | a deliberately wrong single-grid update, kept as evidence for the dependence analysis |
-| `--info` | print the grid, the time step and the work for n and M, then exit |
-
-Every run prints one `TIMING` line to stderr. It gives the total of the fixed
-timed region and its parts (member set-up, hourly host work, stencil,
-reductions, output), the cost per cell update, the timer's resolution and the
-build flags.
-
-To check an output file against the instructor's reference:
-
-```
-python kit/compare.py kit/reference/ref_S_n120_M32.txt mine_S.txt
-python kit/compare.py kit/reference/ref_M_n480_M4.txt mine_M.txt
-```
-
 ## Reproduce every Phase 1 result
 
 ```
@@ -203,55 +221,9 @@ so commit them with a message that names the machine.
 | `model.txt`, `model.json` | the performance model, its errors, the Amdahl bounds and the serial time of every tier and ensemble size |
 | `tier_agreement_*.txt` | how often two tiers lead to the same district decisions |
 | `hotspots_S.txt`, `probmap_S.csv` | the R5 extras for tier S: top-20 hotspots per member and hour, and the 1 km exceedance-probability map |
-| `gpu/smoke_<computer>.txt` | GPU smoke-test results, written on the home PC by `cuda\build.ps1 -Run` |
 
 The report's figures are drawn from these files by
 `python docs/figures/make_figures.py` and `python docs/figures/make_gpu_figure.py`.
-
-## Phase 2 GPU set-up on the home PC (RTX 5060 Ti 16 GB)
-
-Phase 2's CUDA version will run on an NVIDIA GeForce RTX 5060 Ti 16 GB
-(Blackwell, compute capability 12.0, so the compiler target is `sm_120`). The
-files in `cuda/` prepare that PC. They do not contain SmogCast code yet. They
-check the toolchain and measure the GPU numbers that the Phase 1 model could
-only assume (memory bandwidth, launch cost, PCIe copy speed). We wrote them on
-the laptop, which has no NVIDIA GPU, so their first build happens on the home
-PC.
-
-Install in this order:
-
-1. The latest NVIDIA driver from nvidia.com/drivers. Since CUDA 13.1 the
-   driver is no longer bundled with the toolkit.
-2. Visual Studio 2022 (17.x) or 2026 (18.x) Build Tools with the
-   "Desktop development with C++" workload, for the MSVC host compiler.
-3. CUDA Toolkit 13.5. Any version from 12.8 on supports `sm_120`.
-4. CMake, only if you want the CMake build. The `build.ps1` route does not
-   need it.
-
-Then, from the repository root:
-
-```
-powershell -ExecutionPolicy Bypass -File cuda\check_env.ps1
-powershell -ExecutionPolicy Bypass -File cuda\build.ps1 -Run
-```
-
-`check_env.ps1` checks the GPU, the driver, the compute capability, the PCIe
-link, nvcc, MSVC, CMake, Python and Git. It prints PASS, WARN or FAIL for each,
-with the fix for anything missing. `build.ps1` builds
-`cuda\build\gpu_smoke.exe` with `nvcc -O3 -arch=sm_120`; with `-Run` it also
-runs the test and writes `results\gpu\smoke_<computer>.txt`. Exit code 0
-means every check passed. The CMake alternative is:
-
-```
-cmake -S cuda -B cuda\build
-cmake --build cuda\build --config Release
-mkdir results\gpu
-cuda\build\Release\gpu_smoke.exe results\gpu\smoke_$env:COMPUTERNAME.txt
-```
-
-The install order is also written at the top of `cuda/check_env.ps1`. Section 2.4.3
-of the report has the CUDA design, and Section 4.7 the predictions these
-measurements will test.
 
 ## How we work together
 
@@ -274,7 +246,7 @@ including results that go against our predictions.
 ## Sources and use
 
 - `kit/` is the instructor's SmogCast Phase 1 kit v1.1 (13 December 2026). We
-  use it unchanged, as the specification requires, and it belongs to the
-  course.
-- Everything else in this repository was written by the team listed above as
-  coursework for CC425 at UMT.
+  use it unchanged, as the specification requires, and it belongs to the course.
+- The code uses no other libraries than the C library, OpenMP, MPI and the CUDA
+  runtime. The Linux checks use ThreadSanitizer (LLVM) and MUST (RWTH Aachen).
+- This repository is coursework for CC425 at UMT.
