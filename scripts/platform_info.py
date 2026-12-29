@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """platform_info.py -- record the machine and toolchain every timing was taken on.
 
-Usage:  python scripts/platform_info.py      writes results/platform.txt
-Works on Windows (this team's laptop) and on Linux (the course platform).
+Usage:  python scripts/platform_info.py [FILE]      default: results/platform.txt
+(Phase 2 writes results/phase2/platform.txt.) Works on Windows and on Linux.
 """
 import os
 import platform
@@ -46,9 +46,15 @@ def main():
                 f"cores       {sh('nproc')} logical",
                 f"lscpu       {sh('lscpu | grep -E \"^(Socket|Core|Thread|L2|L3)\" | tr -s \" \" | paste -sd \";\"')}",
                 f"memory      {sh(FREE_GB)} GB"]
+    gpu = sh(["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"])
+    if gpu != "n/a":
+        nvcc = os.path.join(os.environ.get("CUDA_PATH", "/usr/local/cuda"), "bin", "nvcc")
+        version = [l for l in sh([nvcc, "--version"]).splitlines() if "release" in l]
+        out += [f"gpu         {gpu}", f"nvcc        {version[0] if version else 'n/a'}"]
     text = "\n".join(out) + "\n"
-    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    with open(os.path.join(ROOT, "results", "platform.txt"), "w") as f:
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results", "platform.txt")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w") as f:
         f.write(text)
     print(text, end="")
 

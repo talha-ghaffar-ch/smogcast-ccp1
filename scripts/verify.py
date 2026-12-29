@@ -52,7 +52,7 @@ def main():
     missing = [b for b in bins if not os.path.exists(b)]
     if missing:
         sys.exit("not built yet: " + ", ".join(os.path.basename(b) for b in missing)
-                 + "\nbuild first: mingw32-make all (Windows) or make all (Linux)")
+                 + "\nbuild first: mingw32-make phase1 (Windows) or make phase1 (Linux)")
     ok = True
     lines = []
     for b in bins:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """run_phase1.py -- reproduce every Phase 1 result with one command.
 
-Usage (after building with `mingw32-make all pg` on Windows or `make all pg` on Linux):
+Usage (after building with `mingw32-make phase1 pg` on Windows or `make phase1 pg` on Linux):
   python scripts/run_phase1.py [step ...]
 Steps, in order (default: all of them):
   platform   record machine and toolchain          -> results/platform.txt
