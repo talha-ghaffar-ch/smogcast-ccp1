@@ -1,0 +1,14 @@
+PASS  omp   grid too small (n = 2)                   -> usage: D:\Projects\PDC\smogcast\smog_omp.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  mpi   grid too small (n = 2)                   -> usage: D:\Projects\PDC\smogcast\smog_mpi.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  cuda  grid too small (n = 2)                   -> usage: D:\Projects\PDC\smogcast\smog_cuda.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  omp   33 members                               -> usage: D:\Projects\PDC\smogcast\smog_omp.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  mpi   33 members                               -> usage: D:\Projects\PDC\smogcast\smog_mpi.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  cuda  33 members                               -> usage: D:\Projects\PDC\smogcast\smog_cuda.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  omp   49 hours                                 -> usage: D:\Projects\PDC\smogcast\smog_omp.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  mpi   49 hours                                 -> usage: D:\Projects\PDC\smogcast\smog_mpi.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  cuda  49 hours                                 -> usage: D:\Projects\PDC\smogcast\smog_cuda.exe n M out.txt [--hours H] [--hotspots FILE] [--probmap FILE]
+PASS  omp   output folder does not exist             -> cannot write the output files
+PASS  mpi   output folder does not exist             -> smog_mpi: cannot write the output files
+PASS  cuda  output folder does not exist             -> cannot write the output files
+PASS  mpi   more ranks than rows (n = 3, 4 ranks)    -> smog_mpi: 4 ranks but only 3 rows; every rank needs at least one row
+PASS  cuda  grid larger than the GPU memory          -> smog_cuda: line 130: cudaMalloc(&Cn, bytes) failed: out of memory

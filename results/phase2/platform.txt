@@ -1,0 +1,16 @@
+python      3.12.10
+os          Windows-11-10.0.26300-SP0
+machine     AMD64
+gcc         gcc (Rev9, Built by MSYS2 project) 16.2.0
+gcc target  x86_64-w64-mingw32
+native      -march=native resolves to rocketlake
+cpu         11th Gen Intel(R) Core(TM) i5-11400F @ 2.60GHz
+cores       6 physical, 12 logical
+max clock   2592 MHz (base, as Windows reports it)
+caches      L2 3072 KB total, L3 12288 KB shared
+memory      31.9 GB; modules: 8 GB @ 3000 MT/s, 8 GB @ 3000 MT/s, 8 GB @ 3000 MT/s, 8 GB @ 3000 MT/s
+model       Gigabyte Technology Co., Ltd. B560M AORUS PRO
+power plan  Power Scheme GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (High performance)
+on AC       no / unknown
+gpu         NVIDIA GeForce RTX 5060 Ti, 621.47, 16311 MiB
+nvcc        Cuda compilation tools, release 13.5, V13.5.79
