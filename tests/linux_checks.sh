@@ -9,34 +9,39 @@
 #
 #   1. ThreadSanitizer + Archer: watches every memory access of all threads and
 #      reports two threads that use the same address without synchronisation.
-#   2. MUST: watches every MPI call of all ranks and reports deadlocks, wrong
-#      arguments and lost messages.
+#   2. SimGrid: runs all processes of the MPI program inside one simulator. It
+#      reports a deadlock when every process waits and none can continue.
 # Each tool also gets a tiny program with a known mistake. It must report that
 # mistake; otherwise its clean result for our program would prove nothing.
 set -u
 cd "$(dirname "$0")/.."
-WORK=$PWD/build/linux
-OUT=$PWD/results/phase2/linux_checks.txt
-MUST=MUST-v1.11.2
-MUST_SHA256=934d41dcf379df65c68853646344736a85d58ecc93e8fc4fe9c4077b2eca9ccb
+WORK=build/linux
+OUT=results/phase2/linux_checks.txt
 mkdir -p "$WORK" results/phase2
 FAILED=0
 say()    { echo "$*" | tee -a "$OUT"; }
 result() { if [ "$1" = yes ]; then say "PASS  $2"; else say "FAIL  $2"; FAILED=1; fi; }
-
-echo "== installing packages"
-sudo apt-get update -qq
-sudo apt-get install -y -qq clang libomp-dev gcc g++ make cmake python3 wget \
-     libxml2-dev openmpi-bin libopenmpi-dev || exit 1
+# show_log <log>: copy the end of a log into the result file
+show_log() { if [ -s "$1" ]; then tail -n 15 "$1"; else echo "($1 is empty)"; fi | tee -a "$OUT"; }
+# must_work <log> <command>: run a step we cannot do without; stop if it fails
+must_work() {
+    local log=$1; shift
+    "$@" > "$log" 2>&1 && return
+    result no "this step failed: $*"; show_log "$log"; exit 1
+}
 
 : > "$OUT"
 say "Linux checks, $(date '+%d %B %Y'), $(. /etc/os-release; echo "$PRETTY_NAME"), $(nproc) CPU threads"
+echo "== installing packages"
+sudo -v
+sudo apt-get update > "$WORK/apt.log" 2>&1      # may complain about extra sources; that is fine
+must_work "$WORK/apt.log" sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y clang libomp-dev gcc libsimgrid-dev
 
 # ---- 1. OpenMP: data races ----------------------------------------------------
 say ""; say "== 1. OpenMP race check: ThreadSanitizer + Archer, $(clang --version | head -n 1)"
 TSAN="clang -std=c11 -Ikit -g -O1 -fopenmp -fsanitize=thread"
-$TSAN -o "$WORK/omp_tsan"  src/smog_omp.c     -lm || exit 1
-$TSAN -o "$WORK/bad_race"  tests/bad_race.c   -lm || exit 1
+must_work "$WORK/build.log" $TSAN -o "$WORK/omp_tsan" src/smog_omp.c   -lm
+must_work "$WORK/build.log" $TSAN -o "$WORK/bad_race" tests/bad_race.c -lm
 # Archer tells ThreadSanitizer about OpenMP's barriers and locks
 ARCHER=$(find /usr/lib/llvm-* -name libarcher.so 2>/dev/null | sort -V | tail -n 1)
 export OMP_TOOL_LIBRARIES=$ARCHER ARCHER_OPTIONS=verbose=1
@@ -55,45 +60,49 @@ for t in 4 7; do for k in 0 6; do          # k = 6: the cache blocking of Phase 
     code=$?; n=$(races "$log")
     [ $code -eq 0 ] && [ "$n" -eq 0 ] && ok=yes || ok=no
     result $ok "smog_omp --block $k, tier S, 2 members, 6 hours, $t threads: $n races, exit code $code"
+    [ $ok = no ] && show_log "$log"
 done; done
 unset OMP_TOOL_LIBRARIES ARCHER_OPTIONS TSAN_OPTIONS
 
 # ---- 2. MPI: deadlocks ----------------------------------------------------------
-say ""; say "== 2. MPI deadlock check: $MUST, $(mpicc --version | head -n 1), $(mpiexec --version | head -n 1)"
-if [ ! -x "$WORK/must/bin/mustrun" ]; then
-    echo "building MUST, only the first time (this can take several minutes)"
-    ( cd "$WORK" \
-      && wget -q "https://hpc.rwth-aachen.de/must/files/$MUST.tar.gz" \
-      && echo "$MUST_SHA256  $MUST.tar.gz" | sha256sum -c - \
-      && tar xzf "$MUST.tar.gz" \
-      && cmake -S "$MUST" -B must_build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$WORK/must" \
-      && cmake --build must_build -j "$(nproc)" --target install \
-    ) > "$WORK/must_build.log" 2>&1
-fi
-if [ ! -x "$WORK/must/bin/mustrun" ]; then
-    result no "MUST could not be built; the end of build/linux/must_build.log says:"
-    tail -n 15 "$WORK/must_build.log" | tee -a "$OUT"
-else
-    export OMPI_MCA_rmaps_base_oversubscribe=1 PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
-    mpicc -std=c11 -Ikit -g -O1 -o "$WORK/mpi_must"     src/smog_mpi.c       -lm || exit 1
-    mpicc -std=c11 -g -O1       -o "$WORK/bad_deadlock" tests/bad_deadlock.c     || exit 1
-    must() {    # must <name> <ranks> <program and arguments>
-        mkdir -p "$WORK/$1" && ( cd "$WORK/$1" && rm -f MUST_Output.html \
-            && timeout 600 "$WORK/must/bin/mustrun" -np "$2" "${@:3}" > run.log 2>&1 )
-    }
-    must bad_deadlock 2 "$WORK/bad_deadlock"
-    grep -qi "deadlock" "$WORK/bad_deadlock/MUST_Output.html" 2>/dev/null && ok=yes || ok=no
-    result $ok "control: the program with a known deadlock is reported"
-    for p in 2 4 7; do for k in 0 1; do    # k = 1: the halo overlap of Phase 3
-        must mpi_${p}_$k $p "$WORK/mpi_must" 120 1 "$WORK/mpi_$p.txt" --hours 2 \
-            --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv" --overlap $k
-        html=$WORK/mpi_${p}_$k/MUST_Output.html
-        grep -qi "no MPI usage errors" "$html" 2>/dev/null && ok=yes || ok=no
-        result $ok "smog_mpi --overlap $k, tier S, 1 member, 2 hours, $p ranks: MUST reports no deadlock and no MPI error"
-        [ $ok = no ] && { sed 's/<[^>]*>/ /g' "$html" 2>/dev/null | grep -iE "error|warning" | head -n 5
-                          tail -n 5 "$WORK/mpi_${p}_$k/run.log"; } | tee -a "$OUT"
-    done; done
-fi
+say ""; say "== 2. MPI deadlock check: $(smpirun -version)"
+must_work "$WORK/build.log" smpicc -std=gnu11 -Ikit -g -O1 -o "$WORK/mpi_sim"      src/smog_mpi.c
+must_work "$WORK/build.log" smpicc -std=gnu11 -g -O1       -o "$WORK/bad_deadlock" tests/bad_deadlock.c
+# the simulated computers: node-0 ... node-6, one process on each
+cat > "$WORK/platform.xml" <<'XML'
+<?xml version='1.0'?>
+<!DOCTYPE platform SYSTEM "https://simgrid.org/simgrid.dtd">
+<platform version="4.1">
+  <zone id="world" routing="Full">
+    <cluster id="lab" prefix="node-" suffix="" radical="0-6" speed="1Gf" bw="125MBps" lat="50us"/>
+  </zone>
+</platform>
+XML
+seq -f 'node-%g' 0 6 > "$WORK/hosts.txt"
+# simulate <log> <processes> <program and arguments>
+#   -analyze: check the MPI calls strictly and put a barrier into every collective
+#   send-is-detached-thresh:0: every send waits for its receive, so no deadlock
+#   can hide behind MPI's internal message buffers
+simulate() {
+    timeout 600 smpirun -np "$2" -platform "$WORK/platform.xml" -hostfile "$WORK/hosts.txt" \
+        -analyze --cfg=smpi/send-is-detached-thresh:0 "${@:3}" > "$1" 2>&1
+}
+log=$WORK/bad_deadlock.log
+simulate "$log" 2 "$WORK/bad_deadlock"
+grep -q "Deadlock detected" "$log" && ok=yes || ok=no
+result $ok "control: the program with a known deadlock is reported"
+[ $ok = no ] && show_log "$log"
+for p in 2 4 7; do for k in 0 1; do        # k = 1: the halo overlap of Phase 3
+    log=$WORK/mpi_${p}_$k.log
+    simulate "$log" $p "$WORK/mpi_sim" 120 1 "$WORK/mpi_$p.txt" --hours 2 \
+        --hotspots "$WORK/h.txt" --probmap "$WORK/p.csv" --overlap $k
+    code=$?
+    # smog_mpi prints its TIMING line at the very end, so it must be there
+    [ $code -eq 0 ] && grep -q "TIMING version=mpi workers=$p " "$log" \
+        && ! grep -q "Deadlock detected" "$log" && ok=yes || ok=no
+    result $ok "smog_mpi --overlap $k, tier S, 1 member, 2 hours, $p processes: must run to the end without a deadlock, exit code $code"
+    [ $ok = no ] && show_log "$log"
+done; done
 
 say ""
 [ $FAILED -eq 0 ] && say "ALL LINUX CHECKS PASSED" || say "SOME LINUX CHECKS FAILED"

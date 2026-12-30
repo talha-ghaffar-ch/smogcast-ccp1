@@ -1,6 +1,6 @@
 /* bad_deadlock.c -- WRONG ON PURPOSE. A control for tests/linux_checks.sh: both
    ranks wait to receive before they send, so neither of them ever continues.
-   MUST must report the deadlock. (smog_mpi avoids it with MPI_Sendrecv.) */
+   SimGrid must report the deadlock. (smog_mpi avoids it with MPI_Sendrecv.) */
 #include <mpi.h>
 
 int main(int argc, char **argv) {
