@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """run_phase1.py -- reproduce every Phase 1 result with one command.
 
-Usage (after building with `mingw32-make phase1 pg` on Windows or `make phase1 pg` on Linux):
+Usage (after building with `mingw32-make phase1` on Windows or `make phase1` on Linux):
   python scripts/run_phase1.py [step ...]
 Steps, in order (default: all of them):
-  platform   record machine and toolchain          -> results/platform.txt
-  verify     reference test on S and M, 4 builds   -> results/verify/
-  bandwidth  memory-bandwidth probe                -> results/bwbench.txt
-  bench      timing runs, >= 5 repetitions         -> results/timings_*.csv
-  profile    gprof function profile of S and M     -> results/profile/
-  selfcheck  L and XL: optimised vs portable build -> results/selfcheck/
-  xl48       one full 48-hour XL member            -> results/timings_*.csv
-  model      work/memory model, Amdahl bounds      -> results/model.txt
+  platform   record machine and toolchain          -> results/phase1/platform.txt
+  verify     reference test on S and M, 4 builds   -> results/phase1/verify/
+  bandwidth  memory-bandwidth probe                -> results/phase1/bwbench.txt
+  bench      timing runs, >= 5 repetitions         -> results/phase1/timings_*.csv
+  profile    gprof function profile of S and M     -> results/phase1/profile/
+  selfcheck  L and XL: optimised vs portable build -> results/phase1/selfcheck/
+  xl48       one full 48-hour XL member            -> results/phase1/timings_*.csv
+  model      work/memory model, Amdahl bounds      -> results/phase1/model.txt
   agreement  do coarser tiers give the same district decisions (assumption A1)?
-                                                   -> results/tier_agreement_*.txt
+                                                   -> results/phase1/tier_agreement_*.txt
 Total time on our laptop: about 32 minutes, a quarter of it the 48-hour XL run.
 The agreement step needs the outputs of the verify and selfcheck steps.
 """
@@ -25,7 +25,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = ".exe" if os.name == "nt" else ""
 PY = sys.executable
-RES = os.path.join(ROOT, "results")
+RES = os.path.join(ROOT, "results", "phase1")
 
 
 def b(name):
@@ -119,7 +119,7 @@ def step_profile():
 def step_agreement():
     """Compare the district decisions of S against M (members 0-3), M against
     L and S against L (member 0), using outputs the verify and selfcheck steps
-    leave in results/."""
+    leave in results/phase1/."""
     S = os.path.join(RES, "verify", "smog_serial_S.txt")
     M = os.path.join(RES, "verify", "smog_serial_M.txt")
     L = os.path.join(RES, "selfcheck", "smog_serial_O2_L.txt")
@@ -146,6 +146,11 @@ if __name__ == "__main__":
     if unknown:
         print(f"unknown step: {' '.join(unknown)}\n{__doc__}")
         sys.exit(2)
-    for s in (asked or list(STEPS)):
+    steps = asked or list(STEPS)
+    missing = [n for n in ("smog_serial", "smog_serial_fma", "smog_serial_O2", "smog_serial_O0", "smog_serial_pg", "bwbench")
+               if not os.path.exists(b(n))]
+    if missing and set(steps) - {"platform", "model", "agreement"}:          # stop before any result file is replaced
+        sys.exit("not built yet: " + ", ".join(missing) + "\nbuild first: mingw32-make phase1 (Linux: make phase1)")
+    for s in steps:
         print(f"===== {s} =====", flush=True)
         STEPS[s]()

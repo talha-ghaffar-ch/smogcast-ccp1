@@ -5,7 +5,7 @@ Usage:  python scripts/verify.py [binary ...]      (default: the four builds)
 
 For every build it runs tier S (n = 120, 32 members) and tier M (n = 480,
 4 members), checks each output with kit/compare.py against the reference file
-and saves compare.py's report in results/verify/. It then runs the in-place
+and saves compare.py's report in results/phase1/verify/. It then runs the in-place
 (single-buffer) variant on tier S, which must FAIL: that is the evidence that
 the stencil needs two grids. Exit status 0 only if every expected result holds.
 It takes about 3.5 minutes on our laptop. The logs it rewrites include each
@@ -17,7 +17,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = ".exe" if os.name == "nt" else ""
-OUT = os.path.join(ROOT, "results", "verify")
+OUT = os.path.join(ROOT, "results", "phase1", "verify")
 TIERS = [("S", "120", "32", "ref_S_n120_M32.txt"), ("M", "480", "4", "ref_M_n480_M4.txt")]
 
 

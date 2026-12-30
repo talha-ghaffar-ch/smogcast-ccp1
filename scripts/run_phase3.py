@@ -40,12 +40,18 @@ N = {"S": 120, "M": 480, "L": 1200, "XL": 2400}
 HEAD = ["version", "workers", "n", "members", "hours", "options"]
 
 
+def need(program):
+    if not os.path.exists(exe(program)):
+        sys.exit(f"{program} is not built yet; mingw32-make phase3 builds everything and then starts all steps")
+
+
 def one_run(version, workers, n, M, hours, options="", folder=TMP, name="run"):
     """Run once; return the times in PARTS. wall is measured from outside."""
     args = [n, M, os.path.join(folder, name + ".txt"), "--hours", hours]
     for word in options.split():               # @x means: the file x of this run
         args.append(os.path.join(folder, name + word[1:]) if word[0] == "@" else word)
     cmd, env = command(version, workers, args)
+    need("smog_" + version.strip("+"))
     t0 = time.perf_counter()
     p = subprocess.run(cmd, env=env, capture_output=True, text=True)
     wall = time.perf_counter() - t0
@@ -83,6 +89,7 @@ def measure(step, groups, reps=REPS):
 
 
 def probe():
+    need("probe")
     text = subprocess.run([exe("probe")], capture_output=True, text=True, check=True).stdout
     with open(os.path.join(OUT, "probe.csv"), "w") as f:
         f.write(text)

@@ -1,19 +1,18 @@
-"""Figures for the SmogCast Phase 1 report (CC425, CCP-1).
+"""figures_phase1.py -- draw the figures of the Phase 1 report.
 
-Reads the measured data in ../../results (relative to this file) and writes the
-PNG figures into this folder. Nothing else is read or written.
+    python scripts/figures_phase1.py          (needs matplotlib and numpy)
 
-    python make_figures.py
+Reads the measured data in results/phase1/ and writes the PNG files into
+docs/figures/phase1/. Nothing else is read or written.
 
 The shared look lives in apply_style() and COLORS, so later figures (for example
-the GPU results) can match the report:
+those of Phase 3) can match the report:
 
-    import sys; sys.path.insert(0, "docs/figures")
-    from make_figures import apply_style, COLORS, new_figure, save
+    from figures_phase1 import apply_style, COLORS, new_figure, save
     apply_style()
     fig = new_figure(2.8)            # 6.3 in wide, 2.8 in high
     ...
-    save(fig, "fig_gpu.png")
+    save(fig, "phase1/gpu.png")
 
 Colour rules used throughout:
   * parts of a run: COLORS["stencil"], ["host"], ["reduce"], ["output"]
@@ -42,9 +41,9 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from matplotlib.transforms import blended_transform_factory, offset_copy  # noqa: E402
 
-HERE = Path(__file__).resolve().parent
-RESULTS = HERE.parent.parent / "results"
-OUT = HERE
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS = ROOT / "results" / "phase1"
+OUT = ROOT / "docs" / "figures"
 
 WIDTH_IN = 6.3          # A4 with 2.5 cm margins
 DPI = 220
@@ -317,7 +316,7 @@ RUN_TIER = {"S_n120_M32": "S", "M_n480_M4": "M", "L_n1200_M1": "L",
             "XL_n2400_M1_4h": "XL", "XL_n2400_M1_48h": "XL"}
 
 # ---------------------------------------------------------------------------
-# Numbers as printed in the report, to flag any disagreement with results/
+# Numbers as printed in the report, to flag any disagreement with results/phase1/
 # ---------------------------------------------------------------------------
 REPORT = {
     "Table 1.1 serial min": {("S", 16): 0.1, ("S", 32): 0.1, ("M", 16): 1.2, ("M", 32): 2.5,
@@ -369,7 +368,7 @@ def _decimals(x):
 
 
 def check_against_report(summary, model, bw, agree):
-    """Print every place where results/ does not round to the report's number."""
+    """Print every place where results/phase1/ does not round to the report's number."""
     problems = []
 
     def cmp(where, measured, printed, decimals=None):
@@ -415,11 +414,11 @@ def check_against_report(summary, model, bw, agree):
         for k, v in zip(("stencil", "host", "reduce", "output", "total"), vals):
             cmp(f"Table 3.4 {lab} {k}", r[f"{k}_min"], v)
     if problems:
-        print("MISMATCHES between results/ and the report tables:")
+        print("MISMATCHES between results/phase1/ and the report tables:")
         for p in problems:
             print("  " + p)
     else:
-        print("results/ agree with the report tables (every number rounds to the printed one)")
+        print("results/phase1/ agree with the report tables (every number rounds to the printed one)")
     return problems
 
 
@@ -466,7 +465,7 @@ def fig_time_shares(model):
                     ha="right", va="bottom", fontsize=9, color=COLORS["ink2"],
                     annotation_clip=False)
     top_legend(fig, ax, [swatch(k) for k in PART_KEYS], LEGEND_PARTS, y_pad_in=0.25)
-    return save(fig, "fig_time_shares.png")
+    return save(fig, "phase1/time_shares.png")
 
 
 def fig_serial_product(model):
@@ -525,7 +524,7 @@ def fig_serial_product(model):
             tr2 = offset_copy(ax.transData, fig=fig, x=4 + w + 5, y=0, units="points")
             ax.text(minutes, yy, f"needs {s / R1_BUDGET_S:.1f}×", transform=tr2,
                     ha="left", va="center", fontsize=9, color=COLORS["ink2"], clip_on=False)
-    return save(fig, "fig_serial_product.png")
+    return save(fig, "phase1/serial_product.png")
 
 
 def fig_cost_per_update(summary, bw):
@@ -576,7 +575,7 @@ def fig_cost_per_update(summary, bw):
                       mec=COLORS["ink2"], mew=1.3)]
     top_legend(fig, ax, handles, ["Measured stencil cost (fastest of 5 runs)",
                                   "Memory floor (one-core triad probe)"])
-    return save(fig, "fig_cost_per_update.png")
+    return save(fig, "phase1/cost_per_update.png")
 
 
 def fig_model_vs_measured(model):
@@ -620,7 +619,7 @@ def fig_model_vs_measured(model):
     fig.text((pos0.x0 + pos1.x1) / 2, 0.05 / fig.get_size_inches()[1],
              "Predicted minus measured total time (% of measured; negative = model too optimistic)",
              ha="center", va="bottom", fontsize=9.5, color=COLORS["ink2"])
-    return save(fig, "fig_model_vs_measured.png")
+    return save(fig, "phase1/model_vs_measured.png")
 
 
 def fig_amdahl(model):
@@ -684,7 +683,7 @@ def fig_amdahl(model):
     handles.append(Line2D([], [], color=COLORS["ink2"], lw=1.1, ls=(0, (4, 3))))
     labels.append("Ideal, speedup = p (plan B)")
     top_legend(fig, axes[0], handles, labels, y_pad_in=0.27)
-    return save(fig, "fig_amdahl.png")
+    return save(fig, "phase1/amdahl.png")
 
 
 def fig_tier_agreement(agree):
@@ -726,7 +725,7 @@ def fig_tier_agreement(agree):
                 xytext=(6, 0), textcoords="offset points", ha="left", va="center", fontsize=9,
                 color=COLORS["ink2"], annotation_clip=False, linespacing=1.1)
     top_legend(fig, ax, [swatch(c) for c in pair_cols], [names[p] for p in pairs])
-    return save(fig, "fig_tier_agreement.png")
+    return save(fig, "phase1/tier_agreement.png")
 
 
 def fig_probmap(prob):
@@ -753,7 +752,7 @@ def fig_probmap(prob):
     cb.ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))
     cb.set_label("Probability of 48-hour peak > 250 µg/m³", color=COLORS["ink2"],
                  fontsize=9.5, labelpad=7)
-    return save(fig, "fig_probmap_S.png")
+    return save(fig, "phase1/probmap_S.png")
 
 
 def fig_flags(summary):
@@ -789,7 +788,7 @@ def fig_flags(summary):
                     textcoords="offset points", ha="left", va="center", fontsize=9,
                     color=COLORS["ink"])
     top_legend(fig, ax, [swatch(k) for k in PART_KEYS], LEGEND_PARTS)
-    return save(fig, "fig_flags.png")
+    return save(fig, "phase1/flags.png")
 
 
 def main():

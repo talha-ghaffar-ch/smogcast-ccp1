@@ -20,7 +20,7 @@ run_tests.OUT = folder                              # where the result files go
 run_tests.TMP = os.path.join(folder, "forecasts")   # where the test runs write
 os.makedirs(run_tests.TMP, exist_ok=True)
 
-built = [v for v in ("omp", "mpi", "cuda") if os.path.exists(run_tests.exe("smog_" + v))]
+built = run_tests.testable()
 versions = [v + "+" for v in built] if mode == "optimized" else built
 for group in groups:
     print(f"--- {group} ---", flush=True)

@@ -201,7 +201,7 @@ function forecastResult(run, file) {
   }
   const counted = n => Array.from({length: n}, (_, i) => i);
   const mapCard = card("Chance of going above 250 µg/m³, per 1 km square",
-    h("p", {class: "quiet"}, `The share of members whose highest hourly value in ${count(run.hours, "forecast hour")} is above 250. Blue dots: the top-20 hotspots chosen on the right.`), mapBox);
+    h("p", {class: "quiet"}, `The share of members whose highest hourly value in ${count(run.hours, "forecast hour")} is above 250. Blue dots: the top-20 hotspots of the member and hour chosen under Hotspots.`), mapBox);
   const hotCard = card("Hotspots", h("h3", {}, "Most frequent places, all members and hours"),
     table(["km east", "km north", "District", "In the top 20", "Highest µg/m³"], r.places.map(p => [p.x, p.y, p.district, num(p.percent, 1, "%"), Math.round(p.highest)])),
     h("h3", {}, "Top 20 of one member and hour"),
@@ -245,7 +245,7 @@ function timingResult(run, file) {
   const scaling = run.study !== "versions", cells = [h("p", {class: "quiet"},
     `One warm-up run, then ${count(run.reps, "timed run")} of each row, taking turns. Bars and parts: the fastest run. ` +
     {versions: "Speedup: compared with the serial version.", strong: "Same grid for every row. Speedup: compared with 1 worker.",
-     weak: "The grid grows with the workers. Efficiency compares the time per step with 1 worker."}[run.study])];
+     weak: "The grid grows with the workers. Efficiency compares the time of one step (stencil and halo messages) with 1 worker."}[run.study])];
   const rows = run.rows.map(r => [versionName(r) + (run.study === "weak" ? `, ${r.n} x ${r.n}` : ""), num(r.total, 3), num(r.median, 3), num(r.speedup, 2),
     r.efficiency === null ? h("td", {class: "num"}, "–") : num(100 * r.efficiency, 0, "%"), checkText(r.check)]);
   const counts = run.rows.map(r => r.workers);

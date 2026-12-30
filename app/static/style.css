@@ -63,7 +63,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .options b { margin-left: 4px; }
 .options span { display: block; color: var(--quiet); font-size: 13.5px; }
 .fields { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: end; margin-bottom: 18px; }
-.fields label { display: grid; gap: 4px; font-weight: 600; }
+.fields label { display: grid; grid-template-columns: minmax(0, max-content); gap: 4px; font-weight: 600; max-width: 100%; }
 .fields label.check, label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; padding: 6px 0; }
 input[type=number], select { font: inherit; padding: 7px 9px; border: 1px solid var(--axis); border-radius: 7px;
                              background: var(--card); color: var(--ink); max-width: 100%; }

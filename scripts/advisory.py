@@ -121,6 +121,10 @@ def main():
         lines.append(text)
         print(text)
 
+    needed = [FORECAST + ".txt"] + [os.path.join(RUNS, name + ".txt") for name in ("M_omp", "XL_cuda", "L_omp", "L_serial")]
+    missing = [os.path.relpath(path, ROOT) for path in needed if not os.path.exists(path)]
+    if missing:                                        # Git does not keep build/, so a new clone has no forecasts
+        sys.exit("missing: " + ", ".join(missing) + "\nfirst run: python scripts/run_phase3.py product")
     ok = check_r5(say)
     L = load(FORECAST + ".txt")
     other = {t: load(p) for t, p in (("M", os.path.join(RUNS, "M_omp.txt")), ("XL", os.path.join(RUNS, "XL_cuda.txt")))

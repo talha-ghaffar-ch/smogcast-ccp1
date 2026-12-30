@@ -141,7 +141,7 @@ def version(row):
 def timing(doc, run):
     compared = {"versions": "The speedup compares with the serial version.",
                 "strong": "Every row has the same grid. The speedup compares with 1 worker.",
-                "weak": "The grid grows with the workers. The efficiency compares the time per step with 1 worker."}[run["study"]]
+                "weak": "The grid grows with the workers. The efficiency compares the time of one step (stencil and halo messages) with 1 worker."}[run["study"]]
     doc.add_paragraph(f"Grid {run['tier']}, {count(run['members'], 'member')}, {count(run['hours'], 'hour')}. Method: one warm-up run that is not counted, then "
                       f"{count(run['reps'], 'timed run')} of each row, taking turns. {compared}")
     names = [version(r) + (f", {r['n']} x {r['n']} cells" if run["study"] == "weak" else "") for r in run["rows"]]

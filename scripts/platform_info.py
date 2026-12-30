@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """platform_info.py -- record the machine and toolchain every timing was taken on.
 
-Usage:  python scripts/platform_info.py [FILE]      default: results/platform.txt
-(Phase 2 writes results/phase2/platform.txt.) Works on Windows and on Linux.
+Usage:  python scripts/platform_info.py [FILE]      default: results/phase1/platform.txt
+(Phases 2 and 3 write their own platform.txt.) Works on Windows and on Linux.
 """
 import os
 import platform
@@ -52,7 +52,7 @@ def main():
         version = [l for l in sh([nvcc, "--version"]).splitlines() if "release" in l]
         out += [f"gpu         {gpu}", f"nvcc        {version[0] if version else 'n/a'}"]
     text = "\n".join(out) + "\n"
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results", "platform.txt")
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "results", "phase1", "platform.txt")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         f.write(text)

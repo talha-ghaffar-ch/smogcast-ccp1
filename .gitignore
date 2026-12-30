@@ -17,13 +17,15 @@ smog_serial_pg
 bwbench
 gmon.out
 # large or temporary run outputs (the small result files we report are kept)
-results/bench_out.txt
-results/verify/*.txt
-!results/verify/summary.txt
-results/selfcheck/*.txt
-results/profile/pg_*.txt
-results/profile/gmon.out
-mine_*.txt
+results/phase1/bench_out.txt
+results/phase1/verify/*.txt
+!results/phase1/verify/summary.txt
+results/phase1/selfcheck/*.txt
+results/phase1/profile/pg_*.txt
+results/phase1/profile/gmon.out
+# forecasts made by hand in the main folder, as in the README
+/*.txt
+/*.csv
 # editors and OS
 .vscode/
 *.swp

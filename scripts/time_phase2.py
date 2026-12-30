@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-from run_tests import OUT, TMP, command, exe        # noqa: E402  same way to start a version
+from run_tests import OUT, TMP, command, exe, testable        # noqa: E402  same way to start a version
 
 REPS = 5
 # Every hour is the same amount of work, so 12 and 2 hours are enough for L and XL.
@@ -39,16 +39,17 @@ def one_run(version, workers, n, M, hours):
 
 
 def main():
+    if not os.path.exists(exe("smog_serial")):         # stop before any result file is replaced
+        sys.exit("the programs are not built yet; build them with mingw32-make (Linux: make)")
+    here = ["serial"] + testable()
     os.makedirs(OUT, exist_ok=True)
-    os.makedirs(TMP, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "platform_info.py"),
                     os.path.join(OUT, "platform.txt")], check=True)
     raw, table = [], []
     for tier, n, M, hours in RUNS:
         serial_min = None
         for version, workers in VERSIONS:
-            if not os.path.exists(exe("smog_" + version)):
-                print(f"{version} is not built here, skipped")
+            if version not in here:
                 continue
             one_run(version, workers, n, M, hours)                             # warm-up
             runs = [one_run(version, workers, n, M, hours) for _ in range(REPS)]

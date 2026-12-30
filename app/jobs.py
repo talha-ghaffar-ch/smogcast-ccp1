@@ -56,6 +56,8 @@ def detect():
                 note = "" if ok else last.split(" failed: ")[-1]          # the reason only
                 if ok and gpu:
                     note = gpu[1]
+                if p.returncode == 0xC0000135:         # Windows: a DLL was not found
+                    note = r"a file of GCC is missing; C:\msys64\ucrt64\bin must be on the PATH"
             except FileNotFoundError:
                 note = "mpiexec is not installed or not on the PATH"
             except (OSError, subprocess.TimeoutExpired) as e:
@@ -272,13 +274,16 @@ def timing(job, s):
             finished.append(i)
             if rep > 0:                                # round 0 is the warm-up
                 raw[i].append(times)
-    first = min(t["total"] for t in raw[0])
+    weak = s["study"] == "weak"
+
+    def cost(row):
+        """What the speedup compares. In weak scaling the grids differ, so it is the time of one
+        step (stencil and halo messages), as in the final report."""
+        return (row["stencil"] + row["halo"]) / steps_per_hour(row["n"]) if weak else row["total"]
     for i, row in enumerate(rows):
         totals = [t["total"] for t in raw[i]]
         row.update(raw[i][totals.index(min(totals))], total=min(totals), median=statistics.median(totals))
-        # row 0 is the baseline. In weak scaling the grids differ, so compare the time per step.
-        ratio = (first / steps_per_hour(rows[0]["n"])) / (row["total"] / steps_per_hour(row["n"]))
-        weak = s["study"] == "weak"
+        ratio = cost(rows[0]) / cost(row)              # row 0 is the baseline
         row["speedup"] = ratio * row["workers"] if weak else ratio
         row["efficiency"] = None if row["version"] == "cuda" else row["speedup"] / row["workers"]
         same_grid = i > 0 and row["n"] == rows[0]["n"]

@@ -14,8 +14,8 @@ Method (the same for every timing we report):
   * we report the minimum and, beside it, the median and the maximum.
 
 The runs of LABEL replace any earlier runs with the same label in
-results/timings_raw.csv, and its summary row is rewritten in
-results/timings_summary.csv. File arguments inside the repository are
+results/phase1/timings_raw.csv, and its summary row is rewritten in
+results/phase1/timings_summary.csv. File arguments inside the repository are
 recorded relative to it.
 """
 import csv
@@ -27,7 +27,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RES = os.path.join(ROOT, "results")
+RES = os.path.join(ROOT, "results", "phase1")
 FIELDS = ["total", "init", "host", "stencil", "reduce", "output", "ns_per_update"]
 
 

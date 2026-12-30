@@ -1,20 +1,17 @@
-"""Roofline of the RTX 5060 Ti 16 GB for the SmogCast stencil (double precision).
+"""figures_phase1_gpu.py -- draw the roofline of the RTX 5060 Ti 16 GB for the stencil
+(double precision).
 
-Draws fig_gpu_roofline.png for Section 2.4.3 of the Phase 1 report. The numbers are
+Draws docs/figures/phase1/gpu_roofline.png for Section 2.4.3 of the Phase 1 report. The numbers are
 published card specifications and the stated planning assumptions of that section,
 not measurements (the card is measured in Phase 2).
 
-    python make_gpu_figure.py
+    python scripts/figures_phase1_gpu.py
 """
-import sys
-from pathlib import Path
-
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from make_figures import COLORS, apply_style, new_figure, save, set_margins  # noqa: E402
-from matplotlib import ticker  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
+from figures_phase1 import COLORS, apply_style, new_figure, save, set_margins
+from matplotlib import ticker
+from matplotlib.lines import Line2D
 
 PEAK_BW = 448.0          # GB/s, 128-bit GDDR7 at 28 Gbps
 PEAK_FP64 = 370.4        # GFLOP/s, 36 SMs x 2 FP64 per clock x 2 (FMA) x 2.572 GHz
@@ -76,7 +73,7 @@ def main():
     pos = ax.get_position()
     fig.legend(handles, labels, loc="lower left", ncol=3, bbox_to_anchor=(pos.x0, pos.y1 + 0.03),
                bbox_transform=fig.transFigure)
-    save(fig, "fig_gpu_roofline.png")
+    save(fig, "phase1/gpu_roofline.png")
 
 
 if __name__ == "__main__":

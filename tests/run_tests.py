@@ -30,6 +30,7 @@ A run that takes longer than TIMEOUT seconds is stopped and reported as a hang.
 """
 import csv
 import os
+import shutil
 import subprocess
 import sys
 
@@ -58,6 +59,28 @@ EDGES = [  # what is special, n, members, hours, threads (OpenMP), ranks (MPI)
 
 def exe(name):
     return os.path.join(ROOT, name + (".exe" if WIN else ""))
+
+
+def testable():
+    """The parallel versions that can run on this computer. Prints why a version cannot."""
+    os.makedirs(TMP, exist_ok=True)
+    found = []
+    for v in ("omp", "mpi", "cuda"):
+        reason = ""
+        if not os.path.exists(exe("smog_" + v)):
+            reason = "it is not built"
+        elif v == "mpi" and not shutil.which("mpiexec"):
+            reason = "mpiexec is not installed or not on the PATH"
+        elif v == "cuda":                              # its first CUDA call fails without a card
+            p = subprocess.run([exe("smog_cuda"), "3", "1", os.path.join(TMP, "probe.txt"), "--hours", "1"],
+                               capture_output=True, text=True, timeout=TIMEOUT)
+            if "cudaGetDeviceProperties" in p.stderr:
+                reason = p.stderr.strip().split(" failed: ")[-1]
+        if reason:
+            print(f"NOT TESTED: {v}, because {reason}")
+        else:
+            found.append(v)
+    return found
 
 
 def command(version, workers, args):
@@ -219,6 +242,8 @@ def gputools(versions, out=OUT):
     M = 2 if version == "cuda+" else 1           # the kept fields need a second member
     path = os.environ.get("CUDA_PATH", "/usr/local/cuda")
     tool = os.path.join(path, "compute-sanitizer", "compute-sanitizer" + (".exe" if WIN else ""))
+    if not os.path.exists(tool):
+        sys.exit(f"{tool} was not found. It is part of the CUDA Toolkit; CUDA_PATH must name its folder.")
     checks = [("memcheck", ["--leak-check", "full"], "ERROR SUMMARY: 0 errors"),
               ("racecheck", [], "RACECHECK SUMMARY: 0 hazards")]
     failed, lines = 0, []
@@ -254,10 +279,9 @@ def optimized(versions):
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(TMP, exist_ok=True)
-    versions = [v for v in ("omp", "mpi", "cuda") if os.path.exists(exe("smog_" + v))]
-    missing = [v for v in ("omp", "mpi", "cuda") if v not in versions]
-    if missing:
-        print("NOT TESTED, because they are not built here:", ", ".join(missing))
+    if not os.path.exists(exe("smog_serial")):
+        sys.exit("the programs are not built yet; the README says how")
+    versions = testable()
     groups = {"matrix": matrix, "errors": errors, "determinism": determinism, "gputools": gputools,
               "optimized": optimized}
     phase2 = [name for name in groups if name != "optimized"]
@@ -275,7 +299,7 @@ def main():
         with open(os.path.join(OUT, "summary.txt"), "w") as f:
             f.write(line + "\n")
     print("\n" + line)
-    sys.exit(1 if bad or missing else 0)
+    sys.exit(1 if bad or len(versions) < 3 else 0)      # an incomplete run is not a passed run
 
 
 if __name__ == "__main__":

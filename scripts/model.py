@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """model.py -- the A1.4 work / memory model, its prediction error and the Amdahl bounds.
 
-Usage:  python scripts/model.py      reads results/timings_summary.csv and results/bwbench.txt
-                                      writes results/model.txt (readable) and results/model.json
+Usage:  python scripts/model.py
+Reads timings_summary.csv and bwbench.txt in results/phase1/ and writes model.txt (readable)
+and model.json there.
 
 The model (all costs are per unit of work, measured once and then reused):
   T = W_stencil * t_stencil(tier) + W_host * t_host + W_reduce * t_reduce + lines * t_line
@@ -24,7 +25,7 @@ import math
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RES = os.path.join(ROOT, "results")
+RES = os.path.join(ROOT, "results", "phase1")
 SPH = {120: 25, 480: 109, 1200: 320, 2400: 800}
 TIER = {120: "S", 480: "M", 1200: "L", 2400: "XL"}
 WINDOW = 3600.0                          # R1: 60 minutes

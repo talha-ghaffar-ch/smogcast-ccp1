@@ -1,17 +1,18 @@
-"""Figures for the Phase 3 documents (final report, decision memo, advisory brief).
+"""figures_phase3.py -- draw the figures of the Phase 3 documents (final report, decision
+memo, advisory brief).
 
-    python docs/figures/make_phase3_figures.py        (needs matplotlib and numpy)
+    python scripts/figures_phase3.py          (needs matplotlib and numpy)
 
-Reads results/phase3/ and uses the style of make_figures.py.
+Reads results/phase3/, uses the style of figures_phase1.py and writes into docs/figures/phase3/.
 """
 import csv
 
 import numpy as np
 
-from make_figures import (COLORS, RESULTS, apply_style, new_figure, plt, save, seq_cmap,
-                          set_margins, stack_segments, swatch, top_legend)
+from figures_phase1 import (COLORS, ROOT, apply_style, new_figure, plt, save, seq_cmap,
+                            set_margins, stack_segments, swatch, top_legend)
 
-P3 = RESULTS / "phase3"
+P3 = ROOT / "results" / "phase3"
 TIER = {120: "S", 480: "M", 1200: "L", 2400: "XL"}
 NAMES = ["South-West", "South", "South-East", "West", "Centre", "East", "North-West", "North", "North-East"]
 
@@ -52,7 +53,7 @@ def fig_before_after():
     axes[0].invert_yaxis()
     top_legend(fig, axes[0], [swatch(p) for p in parts],
                ["time steps", "halo exchange", "source field", "statistics", "output and set-up"], y_pad_in=0.32)
-    save(fig, "fig3_before_after.png")
+    save(fig, "phase3/before_after.png")
 
 
 def fig_scaling():
@@ -87,7 +88,7 @@ def fig_scaling():
         ax.title.set_color(COLORS["ink"])
         ax.grid(axis="y")
     top_legend(fig, a, [h for h, _ in handles], [l for _, l in handles], y_pad_in=0.28)
-    save(fig, "fig3_scaling.png")
+    save(fig, "phase3/scaling.png")
 
 
 def steps_per_hour(n):
@@ -113,7 +114,7 @@ def fig_map():
     bar = fig.colorbar(im, ax=ax, fraction=0.045, pad=0.03)
     bar.set_label("chance of exceeding 250 µg/m³ (%)")
     bar.outline.set_visible(False)
-    save(fig, "fig3_map.png")
+    save(fig, "phase3/map.png")
 
 
 if __name__ == "__main__":
