@@ -272,6 +272,7 @@ tolerance. L is checked over all 48 hours and XL over the first 4 hours
 ## Reproduce every Phase 1 result
 
 ```
+mingw32-make phase1 pg            # first build the extra serial programs
 python scripts/verify.py          # reference test for every build, about 3.5 minutes
 python scripts/run_phase1.py      # every step, about 32 minutes on our laptop
 ```
