@@ -10,15 +10,23 @@ tiers M and XL, checks the format of the R5 output files, and answers:
        CLOSE  if at least half of the members have the district mean above 250
        WARN   if at least half of the members have it above 150
   3. Does the advice change with 16 members, other cut-offs or another grid?
-Writes districts.csv, advisory.txt and tier_agreement.txt in results/phase3/.
+  4. Where are the hotspots?
+  5. Do the complete forecasts of the GPU and OpenMP versions match the serial program?
+Writes districts.csv, hotspot_areas.csv, advisory.txt, tier_agreement.txt and
+full_check.txt in results/phase3/.
 """
 import csv
+import math
 import os
 import statistics
 import subprocess
 import sys
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from run_tests import judge             # noqa: E402  the correctness rules of Phase 2
+
 OUT = os.path.join(ROOT, "results", "phase3")
 RUNS = os.path.join(ROOT, "build", "phase3")
 FORECAST = os.path.join(OUT, "product", "forecast")
@@ -61,6 +69,49 @@ def check_r5(say):
     say(f"          {'PASS' if ok2 else 'FAIL'}  top-20 hotspots, {len(hot)} lines")
     say(f"          {'PASS' if ok3 else 'FAIL'}  1 km probability map, 120 x 120 values from 0 to 1")
     return ok1 and ok2 and ok3
+
+
+def hotspot_areas(say):
+    """How many of the top-20 cells lie near the kilns or the ring road? The places
+    are those of the generator: kilns at (85, 30) km, ring road 15 km from the centre."""
+    count, worst = {"day1": Counter(), "day2": Counter()}, Counter()
+    for line in open(FORECAST + "_hotspots.txt"):
+        if line.startswith("#"):
+            continue
+        m, h, rank, i, j, x, y, c = line.split()
+        x, y = float(x), float(y)
+        if math.hypot(x - 85, y - 30) < 9:
+            place = "within 9 km of the kilns"
+        elif abs(math.hypot(x - 60, y - 60) - 15) < 3:
+            place = "within 3 km of the ring road"
+        else:
+            place = "elsewhere"
+        count["day1" if int(h) <= 24 else "day2"][place] += 1
+        worst[place] = max(worst[place], float(c))
+    say("\nHOTSPOTS: where the top-20 cells of all members and hours lie")
+    rows = []
+    for place in worst:
+        share = [100 * count[day][place] / sum(count[day].values()) for day in ("day1", "day2")]
+        rows.append([place] + [f"{x:.1f}" for x in share] + [f"{worst[place]:.0f}"])
+        say(f"{place:30s} hours 1-24 {share[0]:5.1f}%   hours 25-48 {share[1]:5.1f}%   highest {worst[place]:.0f} ug/m3")
+    with open(os.path.join(OUT, "hotspot_areas.csv"), "w", newline="") as f:
+        csv.writer(f).writerows([["place", "day1_percent", "day2_percent", "highest"]] + rows)
+
+
+def full_check():
+    """Compare the complete 48-hour forecasts with the one of the serial program."""
+    files = lambda start: [start + end for end in (".txt", "_hotspots.txt", "_map.csv")]
+    serial = files(os.path.join(RUNS, "L_serial"))
+    text = "complete forecasts (tier L, 32 members, 48 hours) against the serial program\n"
+    for name, start in (("cuda", FORECAST), ("omp", os.path.join(RUNS, "L_omp"))):
+        if os.path.exists(serial[2]) and os.path.exists(start + "_map.csv"):
+            ok, worst, note = judge(files(start), serial, serial[0])
+            text += f"{'PASS' if ok else 'FAIL'}  {name:5s} worst relative error {worst}; " \
+                    f"{note or 'maxima, counts, hotspots and map identical'}\n"
+    with open(os.path.join(OUT, "full_check.txt"), "w") as f:
+        f.write(text)
+    print("\n" + text)
+    return "FAIL" not in text
 
 
 def main():
@@ -107,6 +158,7 @@ def main():
                 f"{r[day + '_advice']:6s}  {r[day + '_16members']:10s}  "
                 f"{r[day + '_cutoff30'] + '/' + r[day + '_cutoff70']:15s}  "
                 + "  ".join(f"{r[f'{day}_tier{t}']:6s}" for t in other))
+    hotspot_areas(say)
     with open(os.path.join(OUT, "advisory.txt"), "w") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -120,6 +172,7 @@ def main():
     with open(os.path.join(OUT, "tier_agreement.txt"), "w") as f:
         f.write(text)
     print("\n" + text)
+    ok = full_check() and ok
     sys.exit(0 if ok else 1)
 
 

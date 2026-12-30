@@ -1,0 +1,10 @@
+district,name,day1_above150,day1_above250,day1_peak_low,day1_peak_median,day1_peak_high,day1_advice,day1_16members,day1_cutoff30,day1_cutoff70,day1_tierM,day1_tierXL,day2_above150,day2_above250,day2_peak_low,day2_peak_median,day2_peak_high,day2_advice,day2_16members,day2_cutoff30,day2_cutoff70,day2_tierM,day2_tierXL
+0,South-West,6,0,39,48,215,none,none,none,none,none,none,12,0,48,125,248,none,none,WARN,none,none,none
+1,South,11,0,78,130,206,none,none,WARN,none,none,none,23,12,118,209,374,WARN,WARN,CLOSE,WARN,WARN,WARN
+2,South-East,11,0,97,136,228,none,WARN,WARN,none,none,none,29,8,140,200,309,WARN,WARN,WARN,WARN,WARN,WARN
+3,West,11,3,49,106,307,none,none,WARN,none,none,none,24,14,83,216,352,WARN,CLOSE,CLOSE,WARN,WARN,WARN
+4,Centre,25,14,123,219,348,WARN,WARN,CLOSE,WARN,WARN,WARN,32,32,271,326,390,CLOSE,CLOSE,CLOSE,CLOSE,CLOSE,CLOSE
+5,East,17,3,87,151,276,WARN,WARN,WARN,none,WARN,WARN,26,11,103,198,391,WARN,WARN,CLOSE,WARN,WARN,WARN
+6,North-West,4,0,39,69,196,none,none,none,none,none,none,7,3,36,109,288,none,none,none,none,none,none
+7,North,15,2,58,141,289,none,WARN,WARN,none,none,none,22,6,78,206,352,WARN,WARN,WARN,none,WARN,WARN
+8,North-East,7,0,45,108,244,none,none,none,none,none,none,11,5,56,118,327,none,none,WARN,none,none,none

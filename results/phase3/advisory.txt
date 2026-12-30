@@ -1,0 +1,32 @@
+R5 check: PASS  hourly district statistics and exposure, 1536 lines of 25 fields
+          PASS  top-20 hotspots, 30720 lines
+          PASS  1 km probability map, 120 x 120 values from 0 to 1
+
+HOURS 1-24: members (of 32) with the district mean above the limit, and the advice
+district    >150 >250  peak mean low/median/high  advice  16 members  cut-off 30%/70%  tier M  tier XL
+South-West     6    0        39 /  48 / 215       none    none        none/none        none    none  
+South         11    0        78 / 130 / 206       none    none        WARN/none        none    none  
+South-East    11    0        97 / 136 / 228       none    WARN        WARN/none        none    none  
+West          11    3        49 / 106 / 307       none    none        WARN/none        none    none  
+Centre        25   14       123 / 219 / 348       WARN    WARN        CLOSE/WARN       WARN    WARN  
+East          17    3        87 / 151 / 276       WARN    WARN        WARN/none        WARN    WARN  
+North-West     4    0        39 /  69 / 196       none    none        none/none        none    none  
+North         15    2        58 / 141 / 289       none    WARN        WARN/none        none    none  
+North-East     7    0        45 / 108 / 244       none    none        none/none        none    none  
+
+HOURS 25-48: members (of 32) with the district mean above the limit, and the advice
+district    >150 >250  peak mean low/median/high  advice  16 members  cut-off 30%/70%  tier M  tier XL
+South-West    12    0        48 / 125 / 248       none    none        WARN/none        none    none  
+South         23   12       118 / 209 / 374       WARN    WARN        CLOSE/WARN       WARN    WARN  
+South-East    29    8       140 / 200 / 309       WARN    WARN        WARN/WARN        WARN    WARN  
+West          24   14        83 / 216 / 352       WARN    CLOSE       CLOSE/WARN       WARN    WARN  
+Centre        32   32       271 / 326 / 390       CLOSE   CLOSE       CLOSE/CLOSE      CLOSE   CLOSE 
+East          26   11       103 / 198 / 391       WARN    WARN        CLOSE/WARN       WARN    WARN  
+North-West     7    3        36 / 109 / 288       none    none        none/none        none    none  
+North         22    6        78 / 206 / 352       WARN    WARN        WARN/none        WARN    WARN  
+North-East    11    5        56 / 118 / 327       none    none        WARN/none        none    none  
+
+HOTSPOTS: where the top-20 cells of all members and hours lie
+within 9 km of the kilns       hours 1-24  38.3%   hours 25-48  35.9%   highest 1183 ug/m3
+elsewhere                      hours 1-24  25.3%   hours 25-48  35.2%   highest 1092 ug/m3
+within 3 km of the ring road   hours 1-24  36.4%   hours 25-48  28.9%   highest 967 ug/m3

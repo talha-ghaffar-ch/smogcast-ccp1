@@ -1,0 +1,3 @@
+complete forecasts (tier L, 32 members, 48 hours) against the serial program
+PASS  cuda  worst relative error 9.94e-13; maxima, counts, hotspots and map identical
+PASS  omp   worst relative error 9.94e-13; maxima, counts, hotspots and map identical

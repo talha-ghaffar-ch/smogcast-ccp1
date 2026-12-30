@@ -1,0 +1,1 @@
+67 of 67 tests passed with the optimisations on; versions tested: omp+, mpi+, cuda+

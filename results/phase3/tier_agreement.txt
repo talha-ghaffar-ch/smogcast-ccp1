@@ -1,0 +1,14 @@
+M vs L: 1536 common (member, hour) rows, 13824 district-hours
+  mean>150  agree  99.87%   (true in coarse 2143, in fine 2153)
+  mean>250  agree  99.95%   (true in coarse 678, in fine 683)
+  max>150   agree  98.78%   (true in coarse 9122, in fine 9275)
+  max>250   agree  98.18%   (true in coarse 5714, in fine 5957)
+  district mean: median relative difference 0.17%, largest 3.96%
+  district max:  median relative difference 3.14%, largest 31.11%
+L vs XL: 1536 common (member, hour) rows, 13824 district-hours
+  mean>150  agree  99.97%   (true in coarse 2153, in fine 2157)
+  mean>250  agree  99.96%   (true in coarse 683, in fine 686)
+  max>150   agree  99.29%   (true in coarse 9275, in fine 9361)
+  max>250   agree  99.14%   (true in coarse 5957, in fine 6074)
+  district mean: median relative difference 0.06%, largest 1.58%
+  district max:  median relative difference 1.42%, largest 24.40%

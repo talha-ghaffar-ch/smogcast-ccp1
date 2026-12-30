@@ -1,0 +1,4 @@
+tier S, 4 members, 48 hours
+PASS  omp+  workers=6  10 runs: 1 version(s) of maxima, counts, hotspots and map; 1 version(s) of the whole statistics file; worst relative error 7.97e-13
+PASS  mpi+  workers=6  10 runs: 1 version(s) of maxima, counts, hotspots and map; 1 version(s) of the whole statistics file; worst relative error 7.97e-13
+PASS  cuda+ workers=1  10 runs: 1 version(s) of maxima, counts, hotspots and map; 1 version(s) of the whole statistics file; worst relative error 7.97e-13

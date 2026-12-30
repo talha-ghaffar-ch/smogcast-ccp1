@@ -1,0 +1,9 @@
+version,workers,n,members,hours,options,total_median,total,init,host,copy,stencil,halo,reduce,output,wall
+serial,1,120,1,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.0959,0.0958,0.0001,0.0733,0.0000,0.0113,0.0000,0.0082,0.0028,0.1094
+omp+,6,120,1,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.0481,0.0475,0.0007,0.0165,0.0000,0.0168,0.0000,0.0064,0.0070,0.0580
+mpi,6,120,1,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.0359,0.0325,0.0000,0.0134,0.0000,0.0020,0.0086,0.0036,0.0048,0.1156
+cuda+,1,120,1,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.0765,0.0762,0.0003,0.0513,0.0007,0.0092,0.0000,0.0102,0.0051,0.1848
+serial,1,120,32,48,--hotspots @_hotspots.txt --probmap @_map.csv,3.0536,3.0485,0.0004,2.3463,0.0000,0.3577,0.0000,0.2638,0.0802,3.0646
+omp+,6,120,32,48,--hotspots @_hotspots.txt --probmap @_map.csv,1.2504,1.2466,0.0022,0.4794,0.0000,0.4805,0.0000,0.1954,0.0891,1.2567
+mpi,6,120,32,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.6531,0.6276,0.0001,0.4001,0.0000,0.0624,0.0519,0.0673,0.0458,0.7078
+cuda+,1,120,32,48,--hotspots @_hotspots.txt --probmap @_map.csv,0.7194,0.7137,0.0026,0.0774,0.0007,0.2781,0.0000,0.3054,0.0500,0.8309
