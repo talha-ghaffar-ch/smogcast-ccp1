@@ -100,7 +100,7 @@ def fig_map():
     """The 1 km exceedance-probability map of the recommended forecast (R5)."""
     prob = 100 * np.loadtxt(P3 / "product" / "forecast_map.csv", delimiter=",")
     fig = new_figure(3.6, 4.3)
-    ax = fig.add_axes([0.1, 0.11, 0.72, 0.85])
+    ax = fig.add_axes([0.13, 0.12, 0.69, 0.85])
     im = ax.imshow(prob, origin="lower", extent=(0, 120, 0, 120), cmap=seq_cmap(), vmin=0, vmax=100)
     for k in (40, 80):
         ax.axhline(k, color="white", lw=1)

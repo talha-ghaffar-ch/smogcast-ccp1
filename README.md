@@ -29,11 +29,80 @@ configuration we can defend (Phase 3).
 |---|---|---|
 | 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline, profile and performance model (A1.1 to A1.4) | Complete |
 | 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Complete |
-| 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, final report | Later |
+| 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, advisory brief, final report (A3.1 to A3.4a) | Complete |
 
-**Reports:** [Phase 1](docs/SmogCast_Phase1_Report.pdf) and
-[Phase 2](docs/SmogCast_Phase2_Report.pdf) (the Word originals are beside them in `docs/`).
+**Reports:** [Phase 1](docs/SmogCast_Phase1_Report.pdf), [Phase 2](docs/SmogCast_Phase2_Report.pdf) and
+[final report](docs/SmogCast_Final_Report.pdf), with the [decision memo](docs/SmogCast_Decision_Memo.pdf) and the
+[advisory brief](docs/SmogCast_Advisory_Brief.pdf) (the Word originals are beside them in `docs/`).
 **Contribution log:** [`docs/SmogCast_Contribution_Log.docx`](docs/SmogCast_Contribution_Log.docx).
+
+## Phase 3: optimisations, measurements and the final forecast
+
+With the same tools installed, open PowerShell in the repository root:
+
+```
+mingw32-make phase3
+```
+
+It builds everything, repeats the tests with the optimisations switched on, takes all
+measurements, runs the complete 48-hour forecasts and derives the district advice.
+Everything goes to `results/phase3/`. Leave the PC alone meanwhile, because other
+programs disturb the timings. It takes about 70 minutes on our PC.
+
+Each optimisation is a switch, so the Phase 2 version is the same program without it:
+
+| Version | Switch | What it does |
+|---|---|---|
+| OpenMP | `--block 6` | cache blocking: six time steps on a small block of rows before moving on |
+| MPI | `--overlap 1` | update the inner rows while the halo messages travel |
+| CUDA | `--keepsource 1` | compute the 48 hourly source fields once and keep them on the GPU |
+
+The recommended forecast (100 m cells, 32 members, with every output file):
+
+```
+.\smog_cuda.exe 1200 32 forecast.txt --keepsource 1 --hotspots hotspots.txt --probmap map.csv
+```
+
+### Where each Phase 3 result comes from
+
+Each step can also run alone, for example `python scripts/run_phase3.py weak`.
+
+| File in `results/phase3/` | Contents | Made by |
+|---|---|---|
+| `platform.txt` | the PC, compiler versions and driver | `python scripts/run_phase3.py` |
+| `test_matrix.csv`, `determinism.txt`, `gpu_tools.txt`, `test_summary.txt` | the Phase 2 tests with the switches on | `python tests/run_tests.py optimized` |
+| `probe.csv` | memory speed and barrier cost of the PC | `run_phase3.py probe` |
+| `compare.csv` | each version before and after its optimisation | `run_phase3.py compare` |
+| `gpulimit.csv` | GPU time steps with and without fused multiply-add | `run_phase3.py gpulimit` |
+| `blocksize.csv` | cache blocking with 1 to 12 steps per block | `run_phase3.py blocksize` |
+| `strong.csv`, `weak.csv` | strong and weak scaling | `run_phase3.py strong weak` |
+| `members.csv` | CUDA with 1 to 32 members | `run_phase3.py members` |
+| `quicklook.csv` | the 1 km run with every version | `run_phase3.py quicklook` |
+| `product.csv` | times of the complete 48-hour forecasts | `run_phase3.py product` |
+| `product/` | the recommended forecast: hourly statistics, hotspots, 1 km map | `run_phase3.py product` |
+| `districts.csv`, `advisory.txt`, `hotspot_areas.csv`, `tier_agreement.txt` | advice per district, where the hotspots lie, comparison with other grids | `python scripts/advisory.py` |
+| `full_check.txt` | the complete GPU and OpenMP forecasts against the serial program | `python scripts/advisory.py` |
+
+The files ending in `_raw.csv` hold every single run. `python docs/figures/make_phase3_figures.py`
+(needs matplotlib) draws the figures.
+
+### Phase 3 results at a glance
+
+- **Recommended forecast:** 100 m cells, 32 members, CUDA: 86 s for the complete 48 hours
+  (slowest of 5 runs). Without the GPU, OpenMP needs 3.5 min.
+- **50 m cells, 32 members, CUDA:** 12.9 min.
+- **Tests with the optimisations on:** 67 of 67 pass.
+- **What limited the speed:** OpenMP waited at barriers on tier S and for memory on L and XL;
+  CUDA waited for the processor to compute the source field.
+- **The MPI overlap did not help,** and we report it as a failed attempt.
+
+Time of the whole run in seconds, before to after, with the speedup:
+
+| Version | S | M | L | XL |
+|---|---|---|---|---|
+| OpenMP, 6 threads | 2.64 to 1.14 (2.3x) | 2.07 to 1.94 (1.1x) | 4.32 to 1.74 (2.5x) | 7.85 to 2.90 (2.7x) |
+| MPI, 6 processes | 0.66 to 0.66 (1.0x) | 1.66 to 1.66 (1.0x) | 4.29 to 4.32 (1.0x) | 7.91 to 7.89 (1.0x) |
+| CUDA, 32 members | 1.99 to 0.42 (4.7x) | 3.68 to 0.69 (5.3x) | 9.76 to 3.54 (2.8x) | 28.84 to 16.42 (1.8x) |
 
 ## Phase 2: one command to build and run everything
 
@@ -138,15 +207,19 @@ src/smog_shared.h       what the parallel versions share: command line, the upda
 src/smog_omp.c          OpenMP version: rows divided among threads
 src/smog_mpi.c          MPI version: blocks of rows, halo exchange, Allreduce
 src/smog_cuda.cu        CUDA version: 2D kernel, fields stay on the GPU
-tests/run_tests.py      Phase 2 verification suite
+tests/run_tests.py      verification suite of Phases 2 and 3
 tests/linux_checks.sh   race and deadlock checks with Linux tools
 tests/bad_*.c           two small programs with a known mistake; the Linux tools
                         must find it
 scripts/time_phase2.py  Phase 2 timings
+scripts/run_phase3.py   Phase 3 measurements and complete forecasts
+scripts/advisory.py     district advice from the forecast files
 scripts/nvcc.bat        starts nvcc with Microsoft's compiler on the PATH
 scripts/ (the others)   Phase 1 checks, timings and performance model
 tools/bwbench.c         Phase 1 memory-bandwidth probe
+tools/probe.c           Phase 3 probe: memory speed and barrier cost
 results/phase2/         every Phase 2 result
+results/phase3/         every Phase 3 result
 results/ (the rest)     every Phase 1 result
 docs/                   reports, figures and contribution log
 Makefile                all builds
