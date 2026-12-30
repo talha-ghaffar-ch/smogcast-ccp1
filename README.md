@@ -28,7 +28,7 @@ configuration we can defend (Phase 3).
 | Phase | What it delivers | State |
 |---|---|---|
 | 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline, profile and performance model (A1.1 to A1.4) | Complete |
-| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Built and tested; the Linux race and deadlock checks are still to run |
+| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Built and tested; the OpenMP race check passed, the MPI deadlock check is still to run |
 | 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, final report | Later |
 
 **Reports:** [Phase 1](docs/SmogCast_Phase1_Report.pdf) and
@@ -98,7 +98,7 @@ map.
 | `error_cases.txt` | wrong input must give a message, not a crash or a hang | `python tests/run_tests.py errors` |
 | `determinism.txt` | each version run 10 times | `python tests/run_tests.py determinism` |
 | `gpu_tools.txt` | NVIDIA compute-sanitizer: memory errors, leaks and shared-memory races | `python tests/run_tests.py gputools` |
-| `linux_checks.txt` | ThreadSanitizer on the OpenMP version and MUST on the MPI version | `bash tests/linux_checks.sh`, on Linux |
+| `linux_checks.txt` | ThreadSanitizer on the OpenMP version and SimGrid on the MPI version | `bash tests/linux_checks.sh`, on Linux |
 | `timings.csv`, `timings_raw.csv` | minimum and median of 5 runs, and every single run | `python scripts/time_phase2.py` |
 
 ### Phase 2 results at a glance
@@ -248,5 +248,5 @@ including results that go against our predictions.
 - `kit/` is the instructor's SmogCast Phase 1 kit v1.1 (13 December 2026). We
   use it unchanged, as the specification requires, and it belongs to the course.
 - The code uses no other libraries than the C library, OpenMP, MPI and the CUDA
-  runtime. The Linux checks use ThreadSanitizer (LLVM) and MUST (RWTH Aachen).
+  runtime. The Linux checks use ThreadSanitizer (LLVM) and SimGrid.
 - This repository is coursework for CC425 at UMT.

@@ -1,0 +1,14 @@
+Linux checks, 30 December 2026, Kali GNU/Linux Rolling, 12 CPU threads
+
+== 1. OpenMP race check: ThreadSanitizer + Archer, Debian clang version 21.1.8 (16)
+Archer is active
+PASS  control: the program with a known race is reported (2 reports)
+PASS  smog_omp --block 0, tier S, 2 members, 6 hours, 4 threads: 0 races, exit code 0
+PASS  smog_omp --block 6, tier S, 2 members, 6 hours, 4 threads: 0 races, exit code 0
+PASS  smog_omp --block 0, tier S, 2 members, 6 hours, 7 threads: 0 races, exit code 0
+PASS  smog_omp --block 6, tier S, 2 members, 6 hours, 7 threads: 0 races, exit code 0
+
+== 2. MPI deadlock check: MUST-v1.11.2, gcc (Debian 16.2.0-5) 16.2.0, mpiexec (Open MPI) 6.0.0rc2
+FAIL  MUST could not be built; the end of build/linux/must_build.log says:
+
+SOME LINUX CHECKS FAILED
