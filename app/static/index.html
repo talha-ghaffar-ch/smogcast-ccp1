@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmogCast</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- The side bar and the job bar are always there. app.js fills <section id="view">. -->
+<aside>
+  <h1>SmogCast</h1>
+  <p class="quiet">48-hour PM2.5 forecast for Lahore</p>
+  <nav>
+    <a href="#forecast">New forecast</a>
+    <a href="#timings">Timings</a>
+    <a href="#tests">Tests</a>
+    <a href="#runs">Saved runs</a>
+  </nav>
+  <h2>This computer</h2>
+  <p id="machine" class="quiet"></p>
+  <ul id="versions"></ul>
+  <button id="build">Build the programs</button>
+  <button id="quit" class="plain">Quit SmogCast</button>
+</aside>
+<main>
+  <div id="job" class="card" role="status" hidden></div>
+  <section id="view"></section>
+  <footer class="quiet">CC425 Parallel and Distributed Computing, Fall 2026. Talha Ghaffar (F2023266045),
+    Filzah Khan Niazi (F2023266840), Syeda Maria Rizvi (F2023266027). All data come from the instructor's
+    synthetic generator; this is not a real forecast.</footer>
+</main>
+<div id="tooltip" hidden></div>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

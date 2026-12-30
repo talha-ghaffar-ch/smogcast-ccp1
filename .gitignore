@@ -30,3 +30,6 @@ mine_*.txt
 ~$*
 Thumbs.db
 __pycache__/
+# the app: its runs and its private Python packages
+app/runs/
+app/.venv/

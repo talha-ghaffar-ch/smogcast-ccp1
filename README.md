@@ -199,6 +199,53 @@ costs more than the small amount of work it saves.
 These timings are from 30 December. They replace our first set of 29 December, in
 which the OpenMP and MPI runs were 3% to 68% slower for a reason we do not know.
 
+## The app: the same work from a page in the browser
+
+`app/` is a small program with a graphical interface. It starts the programs of this
+repository and shows their results, so the numbers are the same as on the command line.
+
+| System | Start |
+|---|---|
+| Windows | double-click `app\start_windows.bat` (the first start downloads two Python packages into `app/.venv`) |
+| Linux | `bash app/start_linux.sh` |
+
+The page opens at `http://127.0.0.1:8765`. The tools listed under Phase 2 must be installed;
+if the programs are not built yet, press **Build the programs**.
+
+| Page | What it does |
+|---|---|
+| New forecast | choose the grid, members, hours and version (GPU or CPU), then run. The result shows the advice per district, requirements R1 to R6, the 1 km map, hotspots, hourly charts and the run time |
+| Timings | all versions side by side, strong scaling or weak scaling: warm-up run, repeated runs, fastest and median, speedup, efficiency, CSV files |
+| Tests | the test suite `tests/run_tests.py` |
+| Saved runs | open, delete or compare runs, for example two grids: does the advice change? |
+
+- Every result has a **Word report**, and its files can be downloaded.
+- A forecast is checked with `kit/compare.py`: on grids S and M against the instructor's
+  reference, on L and XL against a serial run of the same grid made in the app (1 member is enough).
+- The app saves its runs in `app/runs/`, with the name of the computer, and never writes to
+  `results/`. That folder is not in Git. Our official measurements stay the ones in `results/`.
+- One job runs at a time, because two would disturb each other's times. **Stop** ends it.
+- The server answers only this computer (127.0.0.1).
+
+`python app/test_app.py` tests the app without a browser (about half a minute).
+Tested on our Windows 11 PC. On Linux it has not been tried yet. The packages for Kali or Debian are:
+
+```
+sudo apt install build-essential openmpi-bin libopenmpi-dev python3-docx python3-matplotlib
+make cpu
+python3 app/test_app.py
+```
+
+| File in `app/` | Contents |
+|---|---|
+| `server.py` | answers the page; checks every value it sends |
+| `jobs.py` | finds the versions that run here; runs forecasts, timings, tests and builds in the background |
+| `results.py` | reads the output files; uses the decision rule of `scripts/advisory.py` |
+| `report.py` | writes the Word report |
+| `checks.py` | runs `tests/run_tests.py` with another output folder |
+| `static/` | the page: `index.html`, `style.css`, `app.js` (the views) and `charts.js` (the charts and the map) |
+| `test_app.py` | the test of the app |
+
 ## Repository layout
 
 ```
@@ -224,6 +271,7 @@ tools/probe.c           Phase 3 probe: memory speed and barrier cost
 results/phase2/         every Phase 2 result
 results/phase3/         every Phase 3 result
 results/ (the rest)     every Phase 1 result
+app/                    the app: a page in the browser and its small server
 docs/                   reports, figures and contribution log
 Makefile                all builds
 ```
@@ -327,4 +375,6 @@ including results that go against our predictions.
   use it unchanged, as the specification requires, and it belongs to the course.
 - The code uses no other libraries than the C library, OpenMP, MPI and the CUDA
   runtime. The Linux checks use ThreadSanitizer (LLVM) and SimGrid.
+- The app uses only the Python standard library and no web library. Its Word report uses
+  python-docx and matplotlib.
 - This repository is coursework for CC425 at UMT.
