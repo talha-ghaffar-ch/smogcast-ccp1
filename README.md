@@ -301,19 +301,18 @@ so commit them with a message that names the machine.
 The report's figures are drawn from these files by
 `python docs/figures/make_figures.py` and `python docs/figures/make_gpu_figure.py`.
 
-## How we work together
+## How to add your work to this repository
 
 1. Clone the repository and set your own identity so that your commits are
    yours: `git config user.name "Your Name"` and
    `git config user.email "<your GitHub email or noreply address>"`.
-2. Work on a branch: `git switch -c yourname/topic`.
-3. Before you push a change to the solver, run `python scripts/verify.py`. It
+2. Before you push a change to the solver, run `python scripts/verify.py`. It
    must end with `ALL EXPECTED RESULTS HOLD`. The logs in `results/verify/`
    record each run's timing, so they change on every run. Use
    `git restore results/verify` unless you mean to update them.
-4. Push the branch and open a pull request. Another member reviews it before
-   it is merged into `main`.
-5. Add your own entry to the contribution log in `docs/` each week.
+3. Get the latest version first, then push to `main`: `git pull --rebase` and
+   `git push`.
+4. Write your own entries in the contribution log in `docs/`.
 
 Our rules: `kit/` is never edited. Only the instructor's synthetic data goes
 into this repository. Every timing is reported with the machine it ran on,
