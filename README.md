@@ -186,15 +186,18 @@ Time of the whole run in seconds, fastest of 5, with the speedup over serial:
 
 | Version | S, 32 members, 48 h | M, 4 members, 48 h | L, 1 member, 12 h | XL, 1 member, 2 h |
 |---|---|---|---|---|
-| Serial | 3.03 | 8.62 | 7.37 | 10.99 |
-| OpenMP, 6 threads | 3.00 (1.0x) | 2.98 (2.9x) | 4.82 (1.5x) | 8.23 (1.3x) |
-| OpenMP, 12 threads | 4.86 (0.6x) | 2.71 (3.2x) | 4.65 (1.6x) | 8.09 (1.4x) |
-| MPI, 6 processes | 0.92 (3.3x) | 2.45 (3.5x) | 4.74 (1.6x) | 8.20 (1.3x) |
-| CUDA | 2.00 (1.5x) | 3.68 (2.3x) | 1.84 (4.0x) | 1.90 (5.8x) |
+| Serial | 2.97 | 8.39 | 6.82 | 10.48 |
+| OpenMP, 6 threads | 2.54 (1.2x) | 1.97 (4.3x) | 4.05 (1.7x) | 7.65 (1.4x) |
+| OpenMP, 12 threads | 4.46 (0.7x) | 2.45 (3.4x) | 4.13 (1.6x) | 7.84 (1.3x) |
+| MPI, 6 processes | 0.58 (5.2x) | 1.46 (5.8x) | 4.05 (1.7x) | 7.67 (1.4x) |
+| CUDA | 1.97 (1.5x) | 3.66 (2.3x) | 1.84 (3.7x) | 1.90 (5.5x) |
 
-The GPU is best on the large grids and MPI on the small ones. OpenMP does not help
+The GPU is best on the large grids and MPI on the small ones. OpenMP helps little
 on tier S, because the threads wait for each other after every step and that
 costs more than the small amount of work it saves.
+
+These timings are from 30 December. They replace our first set of 29 December, in
+which the OpenMP and MPI runs were 3% to 68% slower for a reason we do not know.
 
 ## Repository layout
 
