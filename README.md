@@ -50,7 +50,7 @@ program, OpenMP, MPI and CUDA. They run from the command line or from a small ap
 |---|---|
 | Windows 10 or 11 with an NVIDIA card | everything. We developed and tested it on Windows 11 |
 | Windows without an NVIDIA card | serial, OpenMP and MPI, and the app. The app and the tests say that CUDA is not available |
-| Linux | the programs use only standard C, OpenMP, MPI and CUDA. The OpenMP and MPI versions passed our race and deadlock checks on Linux; the app and the CUDA version have not been tried there yet |
+| Linux | serial, OpenMP and MPI, and the app. We ran the app on Kali Linux and it worked, and the OpenMP and MPI versions passed our race and deadlock checks there. All other recorded tests and timings are from Windows, and we have no recorded test of the CUDA version on Linux |
 | macOS, ARM processors, phones | not supported |
 
 - The processor must be a 64-bit Intel or AMD processor.
