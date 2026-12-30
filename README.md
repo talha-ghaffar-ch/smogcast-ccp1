@@ -28,7 +28,7 @@ configuration we can defend (Phase 3).
 | Phase | What it delivers | State |
 |---|---|---|
 | 1. Analyze and baseline | Problem formulation, dependence analysis and parallel designs, verified serial baseline, profile and performance model (A1.1 to A1.4) | Complete |
-| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Built and tested; the OpenMP race check passed, the MPI deadlock check is still to run |
+| 2. Construct and verify | OpenMP, MPI and CUDA versions, verification suite, reproducible builds (A2.1 to A2.3) | Complete |
 | 3. Optimize, decide and defend | Bottleneck diagnosis, optimisation study, decision memo, final report | Later |
 
 **Reports:** [Phase 1](docs/SmogCast_Phase1_Report.pdf) and
@@ -110,6 +110,8 @@ Ti 16 GB, Windows 11), not from the course platform.
   maxima, counts, hotspots and the 1 km map are identical to the serial baseline.
 - **Repeated runs:** 10 runs of each version gave the same output file every time.
 - **GPU checks:** NVIDIA's tools found no memory error, no leak and no race.
+- **Linux checks:** ThreadSanitizer found no race in the OpenMP version, and SimGrid
+  found no deadlock in the MPI version.
 
 Time of the whole run in seconds, fastest of 5, with the speedup over serial:
 

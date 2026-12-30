@@ -8,7 +8,13 @@ PASS  smog_omp --block 6, tier S, 2 members, 6 hours, 4 threads: 0 races, exit c
 PASS  smog_omp --block 0, tier S, 2 members, 6 hours, 7 threads: 0 races, exit code 0
 PASS  smog_omp --block 6, tier S, 2 members, 6 hours, 7 threads: 0 races, exit code 0
 
-== 2. MPI deadlock check: MUST-v1.11.2, gcc (Debian 16.2.0-5) 16.2.0, mpiexec (Open MPI) 6.0.0rc2
-FAIL  MUST could not be built; the end of build/linux/must_build.log says:
+== 2. MPI deadlock check: SimGrid version 4.1
+PASS  control: the program with a known deadlock is reported
+PASS  smog_mpi --overlap 0, tier S, 1 member, 2 hours, 2 processes: must run to the end without a deadlock, exit code 0
+PASS  smog_mpi --overlap 1, tier S, 1 member, 2 hours, 2 processes: must run to the end without a deadlock, exit code 0
+PASS  smog_mpi --overlap 0, tier S, 1 member, 2 hours, 4 processes: must run to the end without a deadlock, exit code 0
+PASS  smog_mpi --overlap 1, tier S, 1 member, 2 hours, 4 processes: must run to the end without a deadlock, exit code 0
+PASS  smog_mpi --overlap 0, tier S, 1 member, 2 hours, 7 processes: must run to the end without a deadlock, exit code 0
+PASS  smog_mpi --overlap 1, tier S, 1 member, 2 hours, 7 processes: must run to the end without a deadlock, exit code 0
 
-SOME LINUX CHECKS FAILED
+ALL LINUX CHECKS PASSED
